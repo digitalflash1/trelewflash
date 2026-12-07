@@ -2811,6 +2811,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
 </div>
 
+<!-- MODAL: REVELADO SIN FOTOS -->
+<div id="modal-sin-fotos" class="modal-flotante oculto" role="dialog" aria-modal="true" aria-labelledby="sf-titulo">
+    <div class="caja-modal">
+        <h4 id="sf-titulo">📷 Te faltan las fotos</h4>
+        <p id="sf-texto" style="font-size:14px;color:#334155;margin:0 0 8px;line-height:1.45;"></p>
+        <p style="font-size:13.5px;color:#475569;margin:0 0 10px;line-height:1.45;">
+            Adjuntalas ahora y llegan solas con el pedido. Si preferís, nos las mandás por WhatsApp junto con el comprobante.
+        </p>
+        <div class="herramientas" style="margin-top:14px;justify-content:center;">
+            <button class="btn-tool" onclick="sinFotosPorWhatsApp()">Las mando por WhatsApp</button>
+            <button class="btn-tool" style="background:#16a34a;color:#fff;border-color:#16a34a;" onclick="sinFotosAdjuntar()">📷 Adjuntar fotos ahora</button>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL: OFRECER ENMARCAR UNA FOTO RECIÉN AGREGADA -->
 <div id="modal-enmarcar" class="modal-flotante oculto" role="dialog" aria-modal="true" aria-labelledby="enm-titulo">
     <div class="caja-modal">
@@ -7121,6 +7136,12 @@ function detalleFotoItem(it) {
     const partes = [it.estilo === "polaroid" ? "Polaroid" : "Impresión estándar"];
     if (it.iman) partes.push("con imán");
     if (it.fotos.length) partes.push(it.fotos.length + " img adjuntas");
+    /* Pedido A-0030 (07/12/2026): llegó «× 4» sin ninguna foto y nadie lo notó.
+       Lo que falta queda escrito en el carrito, en la hoja y en el WhatsApp. */
+    const faltan = it.cant - it.fotos.length;
+    if (faltan > 0) partes.push(it.fotos.length
+        ? "⚠️ faltan " + faltan + " foto" + (faltan === 1 ? "" : "s") + ": las mando por WhatsApp"
+        : "⚠️ sin fotos: las mando por WhatsApp");
     const nTxt = it.fotos.filter(f => f.texto).length;
     if (nTxt) partes.push(nTxt + " con texto impreso");
     if (it.retoque) partes.push("retoque digital");
@@ -7139,9 +7160,35 @@ function modsFotoItem(it) {
     return mods;
 }
 
+/* Revelado o collage sin fotos: antes de agregarlo se pregunta si las adjunta
+   ahora o las manda por WhatsApp (A-0030 llegó pagado y sin fotos). */
+let sinFotosAceptado = false;
+function avisoSinFotos() {
+    if (adjuntosSim.length || sinFotosAceptado) return false;
+    const cant = Math.max(1, parseInt(document.getElementById("in-cantidad").value) || 1);
+    document.getElementById("sf-texto").innerText = "Pediste " + cant + " cop" + (cant === 1 ? "ia" : "ias") +
+        " de " + medidaSel() + ", pero no adjuntaste ninguna foto.";
+    document.getElementById("modal-sin-fotos").classList.remove("oculto");
+    medir("revelado_sin_fotos", { variante: medidaSel(), cantidad: cant });
+    return true;
+}
+function sinFotosAdjuntar() {
+    document.getElementById("modal-sin-fotos").classList.add("oculto");
+    medir("revelado_sin_fotos_eleccion", { eleccion: "adjuntar" });
+    const inp = document.querySelector('#p-simulador input[type=file][onchange^="adjuntarSim"]');
+    if (inp) { inp.closest("label").scrollIntoView({ behavior: "smooth", block: "center" }); inp.click(); }
+}
+function sinFotosPorWhatsApp() {
+    document.getElementById("modal-sin-fotos").classList.add("oculto");
+    medir("revelado_sin_fotos_eleccion", { eleccion: "whatsapp" });
+    sinFotosAceptado = true;
+    agregarFotoAlCarrito().finally(() => { sinFotosAceptado = false; });
+}
+
 async function agregarFotoAlCarrito() {
     if (adjuntosPendientes()) return;
     if (!conDatosCliente(agregarFotoAlCarrito)) return;
+    if (avisoSinFotos()) return;
     const cant = Math.max(1, parseInt(document.getElementById("in-cantidad").value) || 1);
     const retoque = document.getElementById("chk-retoque").checked;
     const esCollage = grupoActual && grupoActual.esCollage;
@@ -7161,7 +7208,7 @@ async function agregarFotoAlCarrito() {
 
     if (esCollage) {
         // Cada collage es un diseño distinto: no se agrupa.
-        let partes = ["Collage", adjuntosSim.length + " foto(s)"];
+        let partes = ["Collage", adjuntosSim.length ? adjuntosSim.length + " foto(s)" : "⚠️ sin fotos: las mando por WhatsApp"];
         const extra = fotosExtraCollage();
         if (extra) partes.push(extra + " extra");
         if (retoque) partes.push("retoque digital");
@@ -10070,6 +10117,8 @@ function mensajePedido(numero, carpeta, estado, subieronImagenes) {
             ? "\nYa subí " + n + " junto con el pedido.\n"
             : "\nTe mando " + n + " por este chat.\n";
     }
+    if (carrito.some(it => /⚠️ (sin fotos|faltan)/.test(it.detalle || "")))
+        msg += "\n⚠️ Te mando por acá las fotos que faltan.\n";
     /* Marca para el negocio: este pedido NO quedó en la hoja, hay que cargarlo a mano. */
     if (estado === "error") msg += "\n⚠️ (Este pedido no se pudo registrar solo en el sistema)\n";
     msg += "\nAdjunto el comprobante de la transferencia para que el pedido pase a revelar / hacer. ¡Gracias!";
