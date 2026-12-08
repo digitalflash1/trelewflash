@@ -123,6 +123,19 @@ body.viendo-evento header h1{display:none}
 #compartir{display:block;margin:10px 12px 0 auto;border:0;background:none;padding:6px 4px;font-size:13px;color:#666;text-decoration:underline;cursor:pointer}
 #recibidas{background:#fff8c4;border-left:6px solid var(--am);border-radius:10px;margin:8px;padding:10px 14px;font-size:14px}
 #pago .cerrar{display:block;width:100%;margin-top:10px;border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:12px;font-weight:800;font-size:15px}
+/* Datos del cliente: antes eran ventanitas prompt() del navegador; cancelarlas (o un navegador de
+   Instagram/Facebook que no las muestra) dejaba el botón sin hacer nada y sin aviso. */
+#datos{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+#datos.ver{display:flex}
+#datos form{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px;border-top:8px solid var(--am);max-height:92vh;overflow:auto}
+#datos h2{font-size:19px;margin-bottom:6px}#datos p{font-size:14px;line-height:1.35;margin:6px 0}
+#datos label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+#datos label small{font-weight:400;color:#666}
+#datos input{width:100%;font-size:17px;padding:11px 12px;border:2px solid #ccc;border-radius:10px}
+#datos input:focus{border-color:var(--ng);outline:none}
+#datosError{color:#b00020;font-weight:700}
+#datos .cerrar{display:block;width:100%;margin-top:10px;border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:13px;font-weight:800;font-size:16px}
+#datos .volver{background:#fff;color:#444;border:2px solid #ccc;font-size:15px;padding:11px}
 </style>
 </head>
 <body>
@@ -163,6 +176,18 @@ body.viendo-evento header h1{display:none}
   </div>
   <button class="nav s" id="sig">›</button>
 </div>
+
+<div id="datos"><form id="datosForm" novalidate>
+  <h2>¿A nombre de quién va el pedido?</h2>
+  <p id="datosResumen"></p>
+  <label for="datosNombre">Nombre y apellido</label>
+  <input id="datosNombre" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Ej.: Ana Pérez">
+  <p id="datosError" hidden></p>
+  <label for="datosTel">Tu WhatsApp <small>(opcional, para avisarte cuando estén listas)</small></label>
+  <input id="datosTel" name="tel" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="done" placeholder="Ej.: 280 4123456">
+  <button class="cerrar" type="submit">Seguir ➜</button>
+  <button class="cerrar volver" type="button" id="datosVolver">Volver a las fotos</button>
+</form></div>
 
 <div id="pago"><div class="caja">
   <h2>¡Pedido armado!</h2>
@@ -480,22 +505,46 @@ $('visor').addEventListener('touchend', e => {
 
 $('ir').addEventListener('input', pintar);
 $('soloSel').onclick = () => { soloSel = !soloSel; $('soloSel').classList.toggle('on', soloSel); pintar(); };
+// Mismo dato que guarda la tienda (mismo sitio).
+function clienteGuardado() {
+  try { return JSON.parse(localStorage.getItem('ftf_cliente_v1') || '{}') || {}; } catch (e) { return {}; }
+}
 $('enviar').onclick = () => {
   if (!fotos.some(f => sel.has(f.n))) return;
-  // Mismo dato que guarda la tienda (mismo sitio): si no hay nombre, se pide antes de abrir WhatsApp.
-  let cli = {};
-  try { cli = JSON.parse(localStorage.getItem('ftf_cliente_v1') || '{}') || {}; } catch (e) {}
-  let nombre = String(cli.nombre || '').trim();
+  const cli = clienteGuardado();
+  const nombre = String(cli.nombre || '').replace(/\s+/g, ' ').trim();
+  const telefono = String(cli.telefono || '').trim();
   // El pedido se identifica por el nombre completo (en el WhatsApp y en la carpeta del local):
-  // si la tienda guardó solo el nombre, se pide también el apellido.
+  // con nombre y apellido ya guardados sigue directo; si no (o falta el WhatsApp), los pide en la página.
+  if (/\S\s+\S/.test(nombre) && telefono) return armarPedido(nombre, telefono);
+  const n = fotos.filter(f => sel.has(f.n)).length;
+  $('datosResumen').textContent = `Elegiste ${n} foto${n === 1 ? '' : 's'}. Completá tu nombre y tocá «Seguir».`;
+  $('datosNombre').value = nombre;
+  $('datosTel').value = telefono;
+  $('datosError').hidden = true;
+  $('datos').classList.add('ver');
+  medir('pedir_datos_galeria', { evento_id: evento });
+  setTimeout(() => (nombre ? $('datosTel') : $('datosNombre')).focus(), 50);
+};
+$('datosForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const nombre = $('datosNombre').value.replace(/\s+/g, ' ').trim();
   if (!/\S\s+\S/.test(nombre)) {
-    nombre = (prompt('Tu nombre y apellido, para dejar el pedido a tu nombre:', nombre) || '').replace(/\s+/g, ' ').trim();
-    if (!nombre) return;
+    $('datosError').textContent = nombre ? 'Poné también tu apellido.' : 'Escribí tu nombre y apellido.';
+    $('datosError').hidden = false;
+    $('datosNombre').focus();
+    return;
   }
-  // El WhatsApp es opcional: si lo cancela, el pedido sale igual.
-  let telefono = String(cli.telefono || '').trim();
-  if (!telefono) telefono = (prompt('Tu WhatsApp (opcional, para avisarte cuando estén listas):') || '').replace(/[^\d+ ]/g, '').trim();
-  try { localStorage.setItem('ftf_cliente_v1', JSON.stringify(Object.assign({}, cli, { nombre }, telefono ? { telefono } : {}))); } catch (e) {}
+  // El WhatsApp es opcional: vacío, el pedido sale igual.
+  const telefono = $('datosTel').value.replace(/[^\d+ ]/g, '').trim();
+  try { localStorage.setItem('ftf_cliente_v1', JSON.stringify(Object.assign({}, clienteGuardado(), { nombre }, telefono ? { telefono } : {}))); } catch (e) {}
+  $('datos').classList.remove('ver');
+  armarPedido(nombre, telefono);
+});
+$('datosNombre').addEventListener('input', () => { $('datosError').hidden = true; });
+$('datosVolver').onclick = () => $('datos').classList.remove('ver');
+
+function armarPedido(nombre, telefono) {
   const elegidas = fotos.filter(f => sel.has(f.n));
   // Mismo pedido (mismo cliente y mismas fotos) = mismo número: si toca el botón más de una vez,
   // el backend lo reconoce como repetido y no crea otro pedido (antes salían 3 o 4 iguales).
@@ -533,7 +582,7 @@ $('enviar').onclick = () => {
   // Se abre desde el botón del cartel (enlace común, que ningún bloqueador de ventanas frena).
   $('pagoWa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg);
   mostrarPago(nombre, imp * PRECIO_FOTO + dig * PRECIO_DIGITAL);
-};
+}
 function mostrarPago(aNombre, total) {
   $('pagoTotal').textContent = 'Total: ' + plata(total);
   $('pagoId').textContent = aNombre;
