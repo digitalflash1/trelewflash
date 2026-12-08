@@ -1,5 +1,14 @@
 [
 {
+"id": "aeroclub-academico-2026-12",
+"titulo": "Aeroclub Académico - Teatro Español",
+"fecha": "07/12/2026",
+"orden": "2026-12-07",
+"web": "aeroclub-academico-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/aeroclub-academico-2026-12/"
+},
+{
 "id": "cierre-de-talleres-municipales-2026-12",
 "titulo": "Cierre de Talleres Municipales - Teatro Verdi",
 "fecha": "06/12/2026",
