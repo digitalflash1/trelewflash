@@ -3,8 +3,8 @@
 <html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <!-- Consentimiento de cookies (Consent Mode v2).
-     IMPORTANTE: este bloque va ANTES de GTM. Arranca todo en "denied", así
-     GTM no escribe cookies de estadística hasta que el cliente acepta.
+     IMPORTANTE: este bloque va ANTES de gtag.js. Arranca todo en "denied", así
+     Analytics no escribe cookies de estadística hasta que el cliente acepta.
      Si ya aceptó en una visita anterior, se restaura su elección. -->
 <script>
 window.dataLayer = window.dataLayer || [];
@@ -29,15 +29,12 @@ try {
 </script>
 
 <!-- Marca de "acá no midas". Entrando UNA vez con ?nomedir=1 este navegador
-     queda marcado y GTM deja de disparar la etiqueta de Clarity: la excepción
-     vive en el contenedor GTM-K9M24PKG (variable "No medir" + activador
-     "Navegador marcado como propio"). Sirve para que nuestras visitas no
-     ensucien las grabaciones; hay que entrar una vez en cada aparato.
-     Para deshacerlo: entrar con ?nomedir=0
-     Va acá arriba a propósito: la marca tiene que estar puesta ANTES de que el
-     contenedor evalúe sus disparadores.
-     La misma marca apaga GA4 (ga-disable, el interruptor oficial de Google):
-     GA4 va directo por gtag y no pasa por la excepción del contenedor. -->
+     queda marcado y no se carga Clarity (ver su bloque, más abajo). Sirve para
+     que nuestras visitas no ensucien las grabaciones; hay que entrar una vez en
+     cada aparato. Para deshacerlo: entrar con ?nomedir=0
+     Va acá arriba a propósito: la marca tiene que estar puesta ANTES de cargar
+     Clarity y Analytics.
+     La misma marca apaga GA4 (ga-disable, el interruptor oficial de Google). -->
 <script>
 /* Etiquetas de campaña con las que se llegó (utm_*, fbclid, gclid): links de
    Instagram, QR impresos, anuncios. La tienda reescribe la dirección apenas
@@ -93,13 +90,38 @@ try {
 </script>
 <!-- End Píxel de Meta -->
 
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-K9M24PKG');</script>
-<!-- End Google Tag Manager -->
+<!-- Microsoft Clarity (proyecto xu5yu8cp8b), cargado directo.
+     Hasta el 09/12/2026 lo cargaba Google Tag Manager (GTM-K9M24PKG), que no tenía
+     ninguna otra etiqueta y pesaba 117 KB solo para eso. Hace lo mismo que hacía GTM:
+     carga para todos salvo en los navegadores marcados con ?nomedir=1, y cuando hay
+     cookies aceptadas le pasa a Clarity el id de Analytics (identificarClarity, que
+     también llama decidirCookies) para cruzar las dos herramientas. -->
+<script>
+(function () {
+    var noMedir = false;
+    try { noMedir = localStorage.getItem('tf_no_medir') === '1'; } catch (e) { /* navegación privada */ }
+    if (noMedir) return;
+    (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "xu5yu8cp8b");
+    var aceptadas = false;
+    try { aceptadas = localStorage.getItem('tf_cookies') === 'ok'; } catch (e) { /* navegación privada */ }
+    if (aceptadas) identificarClarity();
+})();
+function identificarClarity() {
+    if (typeof window.clarity !== 'function' || typeof gtag !== 'function') return;
+    try {
+        gtag('get', 'G-7ZGZ6GP56R', 'client_id', function (cid) {
+            if (!cid) return;
+            gtag('get', 'G-7ZGZ6GP56R', 'session_id', function (sid) {
+                window.clarity('identify', String(cid), sid ? String(sid) : undefined);
+            });
+        });
+    } catch (e) { /* sin Analytics: Clarity sigue igual, sin cruzar */ }
+}
+</script>
+<!-- End Microsoft Clarity -->
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- El título es lo primero que Google lee: dice qué hacemos y dónde. -->
@@ -173,9 +195,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
-<!-- Primer cartel del carrusel (NOVEDADES[0]): es lo más grande de la primera pantalla
-     y lo arma el script del final, así que sin esto el navegador lo descubría último
-     (Clarity medía 4-5 s en celular). Si cambia el primer cartel, cambiar estas dos rutas. -->
+<!-- Primer cartel del carrusel (NOVEDADES[0]): es lo más grande de la primera pantalla.
+     Va escrito en el <body> (nov-estatica) y se precarga acá para que llegue antes que el
+     resto. Si cambia el primer cartel, cambiar estas dos rutas y ese bloque. -->
 <link rel="preload" as="image" href="assets/revela-celular-vertical.webp" type="image/webp"
       media="(orientation: portrait)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/revela-celular.webp" type="image/webp"
@@ -466,6 +488,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
        (ajuste "cubrir") porque no tienen texto que se pueda cortar. */
     .slide-nov .nov-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
     .slide-nov.cubrir .nov-img { object-fit: cover; }
+    /* El primer cartel escrito en el HTML (nov-estatica): con el celular parado va
+       la versión vertical llenando la tarjeta, como hace armarSlideNovedad(). */
+    @media (orientation: portrait) {
+        .nov-estatica .nov-img { object-fit: cover; }
+        .nov-estatica .nov-fondo { display: none; }
+    }
     .slide-nov .nov-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
         filter: blur(24px) brightness(.8) saturate(1.15); transform: scale(1.2); pointer-events: none; }
     .slide-nov .nov-cap { position: relative; z-index: 2; align-self: stretch; box-sizing: border-box; margin: 0 12px 12px; padding: 10px 14px; border-radius: 12px; text-align: left; background: rgba(74,74,0,.85); box-shadow: 0 2px 10px rgba(0,0,0,.4); }
@@ -1584,10 +1612,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </head>
 <body class="en-portada">
 
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K9M24PKG"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
 
 <h1 class="sr-only">Trelewflash · Revelado de fotos, souvenirs, tazas, collages e imanes en Trelew</h1>
 
@@ -1621,7 +1645,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     })();
     </script>
     <div id="carrusel-novedades" class="carrusel">
-        <div class="carrusel-track" id="carrusel-track"></div>
+        <div class="carrusel-track" id="carrusel-track">
+            <!-- Primer cartel (NOVEDADES[0]) ya escrito acá, para que se vea con la
+                 primera pintada: si lo armaba renderNovedades(), que está al final de un
+                 script de 120 KB, el celular lo mostraba recién a los ~4 s aunque la imagen
+                 ya hubiera llegado. renderNovedades() lo reemplaza por el de siempre.
+                 Si cambia el primer cartel, cambiar este bloque y los preload del <head>. -->
+            <div class="slide-nov con-img nov-estatica" style="background:#fcfc14">
+                <div class="nov-fallback">📸</div>
+                <img class="nov-fondo" src="assets/revela-celular.webp" alt="" aria-hidden="true" loading="lazy">
+                <picture>
+                    <source media="(orientation: portrait)" srcset="assets/revela-celular-vertical.webp" type="image/webp">
+                    <img class="nov-img" src="assets/revela-celular.webp" alt="" fetchpriority="high">
+                </picture>
+                <button type="button" class="nov-cta" onclick="if (typeof abrirNovedad === 'function') abrirNovedad(NOVEDADES[0])">Ver medidas y precios ➜</button>
+            </div>
+        </div>
         <button type="button" class="carrusel-flecha izq" onclick="prevNov()" aria-label="Anterior">‹</button>
         <button type="button" class="carrusel-flecha der" onclick="nextNov()" aria-label="Siguiente">›</button>
         <div class="carrusel-dots" id="carrusel-dots"></div>
@@ -1879,7 +1918,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <section class="hs-card hs-portada" data-nombre="Inicio">
         <picture class="hs-fondo">
             <source media="(min-width: 900px) and (min-aspect-ratio: 1/1)" srcset="assets/recuerdo/historia/portada-ancha-caras.webp">
-            <img src="assets/recuerdo/historia/fondo-1-caras.webp" alt="" fetchpriority="high" style="--pos: 50% 18%">
+            <img src="assets/recuerdo/historia/fondo-1-caras.webp" alt="" loading="lazy" fetchpriority="high" style="--pos: 50% 18%">
         </picture>
         <div class="hs-cont">
             <span class="hs-kicker hs-a">Trelew Flash · Primaria y Jardín</span>
@@ -2112,7 +2151,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
          abajo del cartel, porque su botón de WhatsApp es dibujo y no se toca. -->
     <picture>
         <source srcset="assets/revela-tu-foto.webp" type="image/webp">
-        <img class="rv-cartel" src="assets/revela-tu-foto.jpg" width="720" height="643" fetchpriority="high"
+        <img class="rv-cartel" src="assets/revela-tu-foto.jpg" width="720" height="643" loading="lazy" fetchpriority="high"
              alt="Revelá tu foto desde cualquier lugar y en cualquier momento">
     </picture>
 
@@ -3934,9 +3973,11 @@ function invitarAResena() {
 invitarAResena();
 
 /* =========================================================
-   MEDICIÓN (GA4 directo + capa de datos para GTM)
+   MEDICIÓN (GA4 directo + capa de datos)
    La tienda es UNA sola página: las pantallas son <div> que se muestran y
-   ocultan, así que GTM por sí solo contaría una única visita por cliente.
+   ocultan, así que sin esto se contaría una única visita por cliente.
+   (Desde el 09/12/2026 la página ya no carga Google Tag Manager: Clarity va
+   directo en el <head>. El push a la capa de datos queda por si vuelve.)
    Estos eventos son los que permiten ver el embudo: cuántos entran, cuántos
    agregan al carrito y cuántos terminan abriendo WhatsApp.
 
@@ -10965,7 +11006,7 @@ if (MOSTRAR_CATALOGO) {
 
 <!-- ===== Aviso de cookies =====
      Se muestra solo si el cliente todavía no eligió. Su decisión se guarda en
-     localStorage y se aplica a GTM con Consent Mode (ver el bloque del <head>). -->
+     localStorage y se aplica a Analytics con Consent Mode (ver el bloque del <head>). -->
 <div id="aviso-cookies" class="aviso-cookies oculto">
     <p>Usamos cookies para ver cómo se usa la página y mejorarla. No las necesitás para hacer tu pedido.</p>
     <div class="ck-btns">
@@ -10975,7 +11016,7 @@ if (MOSTRAR_CATALOGO) {
 </div>
 
 <script>
-/* Guarda la elección y se la avisa a GTM. Sin "aceptar" no se escriben
+/* Guarda la elección y se la avisa a Analytics, Meta y Clarity. Sin "aceptar" no se escriben
    cookies de estadística: el consentimiento arranca en "denied" en el <head>. */
 function decidirCookies(acepta) {
     try { localStorage.setItem('tf_cookies', acepta ? 'ok' : 'no'); } catch (e) { /* navegación privada */ }
@@ -10986,6 +11027,7 @@ function decidirCookies(acepta) {
         });
     }
     if (acepta && typeof fbq === 'function') fbq('consent', 'grant');
+    if (acepta && typeof identificarClarity === 'function') identificarClarity();
     medir('consentimiento_cookies', { decision: acepta ? 'aceptado' : 'rechazado' });
     document.getElementById('aviso-cookies').classList.add('oculto');
     document.body.classList.remove('con-cookies');
