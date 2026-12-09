@@ -7795,9 +7795,18 @@ function renderNovedades() {
     const track = document.getElementById("carrusel-track");
     const dots = document.getElementById("carrusel-dots");
     if (!track || !dots) return;
-    track.innerHTML = ""; dots.innerHTML = "";
+    /* El primer cartel ya viene escrito en index.html (nov-estatica) y se usa ese
+       mismo, sin volver a armarlo: si se lo reemplazaba, Chrome contaba el reemplazo
+       como el momento en que se vio (PageSpeed marcaba 4,9 s aunque se viera en 1). */
+    const est = track.querySelector(".nov-estatica");
+    [...track.children].forEach(c => { if (c !== est) c.remove(); });
+    dots.innerHTML = "";
     NOVEDADES.forEach((n, i) => {
-        track.appendChild(armarSlideNovedad(n, i === 0));
+        if (i === 0 && est && est.dataset.img === n.img) est.classList.add("nov-accion");
+        else {
+            if (i === 0 && est) { est.remove(); }
+            track.appendChild(armarSlideNovedad(n, i === 0));
+        }
         const d = document.createElement("button"); d.type = "button";
         d.setAttribute("aria-label", "Ir a la novedad " + (i + 1));
         if (i === 0) d.className = "activo";

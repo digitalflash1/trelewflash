@@ -1660,11 +1660,11 @@ function identificarClarity() {
     <div id="carrusel-novedades" class="carrusel">
         <div class="carrusel-track" id="carrusel-track">
             <!-- Primer cartel (NOVEDADES[0]) ya escrito acá, para que se vea con la
-                 primera pintada: si lo armaba renderNovedades(), que está al final de un
-                 script de 120 KB, el celular lo mostraba recién a los ~4 s aunque la imagen
-                 ya hubiera llegado. renderNovedades() lo reemplaza por el de siempre.
+                 primera pintada: si lo armaba renderNovedades(), el celular lo mostraba
+                 recién a los ~4 s aunque la imagen ya hubiera llegado. renderNovedades()
+                 usa este mismo (no lo reemplaza) mientras data-img sea la img de NOVEDADES[0].
                  Si cambia el primer cartel, cambiar este bloque y los preload del <head>. -->
-            <div class="slide-nov con-img nov-estatica" style="background:#fcfc14">
+            <div class="slide-nov con-img nov-estatica" data-img="assets/revela-celular.webp" style="background:#fcfc14">
                 <div class="nov-fallback">📸</div>
                 <img class="nov-fondo" src="assets/revela-celular.webp" alt="" aria-hidden="true" loading="lazy">
                 <picture>
@@ -2922,7 +2922,7 @@ function identificarClarity() {
 <script>
 const PEDIDOS_URL = "https://script.google.com/macros/s/AKfycbxxkTt_esCqor3id4ZTcbav0uB7chR7QBFqwuxLPTmg_6pe6HfcPX4f0r0QBDrI0YkL5Q/exec";
 </script>
-<script defer src="js/tienda.js?v=20261209a"></script>
+<script defer src="js/tienda.js?v=20261209b"></script>
 <!-- pedidos: integración con hoja de cálculo + captura de diseños -->
 
 
