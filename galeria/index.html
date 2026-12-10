@@ -316,6 +316,7 @@ function setMeta(clave, valor, tipo) {
 function tipoBanner(texto) {
   const t = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (/\ba\.?t\.?s\.?a\b/.test(t)) return 'atsa';
+  if (/\bima\b|instituto maria auxiliadora|confirmacion maria auxiliadora/.test(t)) return 'ima';
   if (/abogad/.test(t)) return 'abogados';
   if (/formal|polic|cadete|gendarm|prefectur|bomber|militar|ejercito|diploma/.test(t)) return 'formal';
   if (/egresad|colacion|graduac/.test(t)) return 'egresados';
