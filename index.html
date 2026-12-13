@@ -2992,7 +2992,9 @@ function decidirCookies(acepta) {
     }
     if (acepta && typeof fbq === 'function') fbq('consent', 'grant');
     if (acepta && typeof identificarClarity === 'function') identificarClarity();
-    medir('consentimiento_cookies', { decision: acepta ? 'aceptado' : 'rechazado' });
+    // medir() vive en js/tienda.js (defer): si contestan antes de que cargue, el evento espera.
+    const avisar = () => { if (typeof medir === 'function') medir('consentimiento_cookies', { decision: acepta ? 'aceptado' : 'rechazado' }); };
+    if (typeof medir === 'function') avisar(); else document.addEventListener('DOMContentLoaded', avisar);
     document.getElementById('aviso-cookies').classList.add('oculto');
     document.body.classList.remove('con-cookies');
     document.body.style.paddingBottom = "";
