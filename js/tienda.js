@@ -5380,12 +5380,16 @@ const MESES_CAL = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio
 const DIAS_CAL = ["L", "M", "X", "J", "V", "S", "D"];
 /* Precios del local (30/11/2026). Si cambian y el almanaque no está en la hoja,
    se cambian acá. */
-const PRECIOS_CAL_BASE = { "10x15": 3000, "13x18": 4500, "15x21": 6000, "20x30": 8000, "30x40": 18000 };
+const PRECIOS_CAL_BASE = { "10x15": 3000, "13x18": 4500, "15x21": 6000, "14x30": 6000, "20x30": 8000, "30x40": 18000 };
+/* 14x30 (15/12/2026, pedido de Marcelo): la tira vertical, 14 de ancho por 30 de alto, $6.000 (precio que pasó Marcelo
+   ese día; si algún día se carga el almanaque en la hoja, mandan los de la hoja). */
+/* Medidas que solo se arman paradas: con los diseños apaisados los meses quedarían diminutos. */
+const MEDIDAS_SOLO_VERTICAL_CAL = ["14x30"];
 /* Píxeles de las plantillas del local (381 dpi), lado largo primero. Una medida
    que no está acá se calcula a 381 dpi. El 30x40 sale más chico (unos 290 dpi):
    ver MAX_PX_CAL. */
 const PX_MEDIDA_CAL = { "10x15": [2280, 1500], "13x18": [2700, 1905], "15x21": [3150, 2280], "20x30": [4500, 3000],
-    "30x40": [6000, 4500] };
+    "14x30": [4500, 2100], "30x40": [6000, 4500] };
 /* Los canvas de más de ~16 millones de píxeles fallan en el iPhone. */
 const MAX_PX_CAL = 16000000;
 const MAX_FOTOS_CAL = 6;
@@ -5460,7 +5464,8 @@ function layoutCal(diseno, W, H) {
             .forEach(([c, r], i) => meses.push({ mes: i, x: mg + c * (cw + g), y: mg + r * (ch + g), w: cw, h: ch }));
         return { meses, zona: { x: mg + cw + g, y: mg, w: 4 * cw + 3 * g, h: 3 * ch + 2 * g } };
     }
-    const cols = diseno === "vertical" ? 4 : 6, filas = 12 / cols;
+    /* Vertical: 4 columnas de meses; en una hoja muy angosta (14x30) 3 columnas, así cada mes sigue legible. */
+    const cols = diseno === "vertical" ? (W / H < 0.55 ? 3 : 4) : 6, filas = 12 / cols;
     const cw = (W - 2 * mg - (cols - 1) * g) / cols, ch = cw * 0.92;
     const y0 = H - mg - filas * ch - (filas - 1) * g;
     for (let i = 0; i < 12; i++) {
@@ -5588,11 +5593,17 @@ function chipsCal(contId, items, activo, html, alElegir) {
     });
 }
 function pintarOpcionesCal() {
-    chipsCal("cal-disenos", DISENOS_CAL, disenoCal(), d => iconoDisenoCal(d) + escHtml(d.nombre),
+    const soloV = MEDIDAS_SOLO_VERTICAL_CAL.includes(cal.medida);
+    chipsCal("cal-disenos", soloV ? DISENOS_CAL.filter(d => d.vertical) : DISENOS_CAL, disenoCal(), d => iconoDisenoCal(d) + escHtml(d.nombre),
         d => { if (d.id !== cal.diseno) { cal.diseno = d.id; aplicarFormatoCal(); } });
     chipsCal("cal-medidas", cal.ops, opcionCalActual(),
         o => escHtml(o.medida) + " <small>" + (o.precio == null ? "a cotizar" : formatear(o.precio)) + "</small>",
-        o => { if (o.medida !== cal.medida) { cal.medida = o.medida; aplicarFormatoCal(); } });
+        o => {
+            if (o.medida === cal.medida) return;
+            cal.medida = o.medida;
+            if (MEDIDAS_SOLO_VERTICAL_CAL.includes(o.medida) && !disenoCal().vertical) cal.diseno = "vertical";
+            aplicarFormatoCal();
+        });
     const a0 = anioPorDefectoCal();
     chipsCal("cal-anios", [a0, a0 + 1], cal.anio, a => String(a), a => { cal.anio = a; actualizarTextosCal(); pintarMesesCal(); });
     chipsCal("cal-estilos", ESTILOS_CAL, cal.estilo,
@@ -5928,7 +5939,8 @@ async function verCalGrande() {
 function abrirCalendario() {
     cal.ops = opcionesCal();
     if (!cal.ops.some(o => o.medida === cal.medida)) cal.medida = (cal.ops.find(o => o.medida === "15x21") || cal.ops[0]).medida;
-    cal.diseno = "alrededor"; cal.anio = anioPorDefectoCal(); cal.estilo = ESTILOS_CAL[0];
+    cal.diseno = MEDIDAS_SOLO_VERTICAL_CAL.includes(cal.medida) ? "vertical" : "alrededor";
+    cal.anio = anioPorDefectoCal(); cal.estilo = ESTILOS_CAL[0];
     cal.tocado = false; cal.colorPropio = false;
     const L = lienzoCal();
     L.querySelectorAll(".foto-cal, .texto-cal").forEach(el => el.remove());
