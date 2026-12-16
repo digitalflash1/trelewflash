@@ -190,11 +190,13 @@ body.viendo-evento header h1{display:none}
 </form></div>
 
 <div id="pago"><div class="caja">
-  <h2>¡Pedido armado!</h2>
+  <h2 id="pagoTit">¡Pedido armado!</h2>
+  <p id="pagoAviso" hidden style="background:#fff8c4;border-left:6px solid var(--am);border-radius:8px;padding:8px 10px"></p>
   <p>Si querés, ya podés pagar por transferencia (copiá el alias y hacé la transferencia desde tu app del banco):</p>
   <div class="tot" id="pagoTotal"></div>
   <div id="pagoFilas"></div>
   <p>Cuando termines, tocá el botón verde para mandarnos el pedido por WhatsApp, a nombre de <b id="pagoId"></b>. Si ya pagaste, adjuntá el comprobante.</p>
+  <p style="font-size:13px;color:#555">¿Te equivocaste? Cambiá tus fotos y volvé a tocar «Pedir por WhatsApp»: se actualiza <b>este mismo pedido</b> (hasta 2 horas, y mientras no lo estemos preparando).</p>
   <a class="cerrar" id="pagoWa" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;background:#25d366;color:#fff">Mandar el pedido por WhatsApp</a>
   <button class="cerrar" id="pagoCerrar" style="background:#fff;color:#444;border:2px solid #ccc">Cerrar</button>
 </div></div>
@@ -545,43 +547,85 @@ $('datosForm').addEventListener('submit', e => {
 $('datosNombre').addEventListener('input', () => { $('datosError').hidden = true; });
 $('datosVolver').onclick = () => $('datos').classList.remove('ver');
 
-function armarPedido(nombre, telefono) {
+/* Un pedido se puede cambiar (15/12/2026): si el cliente ya armó uno de este evento hace menos de 2 horas, con el mismo
+   nombre, y ahora tiene otras fotos, se manda el MISMO número con modificar:true en vez de crear otro pedido
+   (una clienta armó 4 pedidos al ir sacando y poniendo fotos). El backend responde {bloqueado:true} si el local ya
+   lo está preparando o pasó el plazo: ahí sale un pedido nuevo y se le avisa. La selección ya queda guardada en el
+   navegador, así que al volver a la galería las fotos siguen elegidas y alcanza con cambiarlas y pedir de nuevo. */
+const PLAZO_MODIFICAR = 120 * 60000;
+const claveUltimo = 'tf_pedido_galeria_' + evento;
+const normNombre = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function pedidoPrevio(nombre) {
+  try {
+    const u = JSON.parse(localStorage.getItem(claveUltimo) || 'null');
+    if (u && u.id && Date.now() - u.t < PLAZO_MODIFICAR && normNombre(u.nombre) === normNombre(nombre)) return u;
+  } catch (e) {}
+  return null;
+}
+const nuevoPedidoId = () => {
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const hoy = new Date(), dd = n => String(n).padStart(2, '0');
+  return `EG-${hoy.getFullYear()}${dd(hoy.getMonth() + 1)}${dd(hoy.getDate())}-${hex}`;
+};
+async function armarPedido(nombre, telefono) {
   const elegidas = fotos.filter(f => sel.has(f.n));
   // Mismo pedido (mismo cliente y mismas fotos) = mismo número: si toca el botón más de una vez,
   // el backend lo reconoce como repetido y no crea otro pedido (antes salían 3 o 4 iguales).
   const firma = nombre + '|' + elegidas.map(f => { const p = sel.get(f.n); return [f.n, +p.impresa, +p.digital, p.medida].join(':'); }).join(',');
-  let pedidoId = '', esNuevo = false;
-  try { const u = JSON.parse(sessionStorage.getItem('tf_ultimo_pedido') || 'null'); if (u && u.firma === firma && u.evento === evento) pedidoId = u.id; } catch (e) {}
-  if (!pedidoId) {
-    esNuevo = true;
-    const hex = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-    const hoy = new Date(), dd = n => String(n).padStart(2, '0');
-    pedidoId = `EG-${hoy.getFullYear()}${dd(hoy.getMonth() + 1)}${dd(hoy.getDate())}-${hex}`;
-    try { sessionStorage.setItem('tf_ultimo_pedido', JSON.stringify({ firma, evento, id: pedidoId })); } catch (e) {}
+  const cuerpo = (id, modificar) => JSON.stringify({ accion: 'pedidoGaleria', pedidoId: id, modificar: modificar || undefined,
+    evento: { id: evento, titulo: datos.titulo, fecha: datos.fecha },
+    cliente: { nombre, telefono },
+    fotos: elegidas.map(f => { const p = sel.get(f.n); return { n: f.n, impresa: p.impresa, digital: p.digital, medida: p.medida }; }) });
+  const previo = pedidoPrevio(nombre);
+  let pedidoId = '', esNuevo = false, modificado = false, aviso = '', creado = Date.now();
+  if (previo) { pedidoId = previo.id; creado = previo.t; }
+  if (previo && previo.firma !== firma) {
+    // Otras fotos que la vez anterior: se intenta cambiar ese mismo pedido (hasta 2 intentos: es idempotente).
+    const boton = $('enviar'), textoBoton = boton.textContent;
+    boton.disabled = true; boton.textContent = 'Actualizando tu pedido…';
+    let r = null;
+    for (let i = 0; i < 2 && !r; i++) {
+      try {
+        const resp = await fetch(PEDIDOS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo(pedidoId, true) });
+        r = await resp.json();
+      } catch (e) { r = null; }
+    }
+    boton.disabled = false; boton.textContent = textoBoton;
+    // Solo vale si el backend dice que lo cambió: uno viejo contesta {ok, repetido} y el cambio se perdería.
+    if (r && r.ok && (r.modificado || r.sinCambios)) modificado = true;
+    else {
+      pedidoId = '';
+      if (r && r.bloqueado) aviso = r.motivo === 'preparacion'
+        ? 'Tu pedido anterior ya lo estamos preparando y no se puede cambiar: lo que elegiste ahora va como un pedido nuevo.'
+        : 'Pasó el tiempo para cambiar tu pedido anterior: lo que elegiste ahora va como un pedido nuevo.';
+    }
   }
+  if (!pedidoId) { esNuevo = true; pedidoId = nuevoPedidoId(); creado = Date.now(); }
+  try { localStorage.setItem(claveUltimo, JSON.stringify({ id: pedidoId, nombre, telefono, firma, t: creado })); } catch (e) {}
   const nums = cond => elegidas.filter(f => cond(sel.get(f.n))).map(f => numero(f.n)).join(', ');
   const lineas = MEDIDAS.map(m => [m, nums(p => p.impresa && p.medida === m)]).filter(x => x[1]).map(x => `Impresas ${x[0]}: ${x[1]}`);
   if (nums(p => p.digital)) lineas.push(`Digital: ${nums(p => p.digital)}`);
   const imp = elegidas.filter(f => sel.get(f.n).impresa).length, dig = elegidas.filter(f => sel.get(f.n).digital).length;
-  const msg = `Hola! Quiero estas fotos de "${datos.titulo}" (${datos.fecha}):\n${lineas.join('\n')}\n` +
+  const msg = `Hola! ${modificado ? 'Cambié mi pedido de' : 'Quiero estas fotos de'} "${datos.titulo}" (${datos.fecha}):\n${lineas.join('\n')}\n` +
     `Total: ${plata(imp * PRECIO_FOTO + dig * PRECIO_DIGITAL)}\nA nombre de: ${nombre}`;
-  // Copia de trabajo para el local; si falla, el WhatsApp sale igual.
-  try {
-    fetch(PEDIDOS_URL, { method: 'POST', mode: 'no-cors', keepalive: true,
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ accion: 'pedidoGaleria', pedidoId,
-        evento: { id: evento, titulo: datos.titulo, fecha: datos.fecha },
-        cliente: { nombre, telefono },
-        fotos: elegidas.map(f => { const p = sel.get(f.n); return { n: f.n, impresa: p.impresa, digital: p.digital, medida: p.medida }; }) }) }).catch(() => {});
-  } catch (e) {}
+  // Copia de trabajo para el local; si falla, el WhatsApp sale igual. (Si ya se cambió arriba, no se manda de nuevo.)
+  if (!modificado) {
+    try {
+      fetch(PEDIDOS_URL, { method: 'POST', mode: 'no-cors', keepalive: true,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo(pedidoId, false) }).catch(() => {});
+    } catch (e) {}
+  }
   // A los 4 días la portada de la tienda le pide una reseña (ver RESENAS en ../index.html).
   try { const r = JSON.parse(localStorage.getItem('tf_resena') || 'null') || {}; r.pedido = Date.now(); localStorage.setItem('tf_resena', JSON.stringify(r)); } catch (e) {}
   // Solo si es un pedido nuevo: tocar el botón de nuevo con lo mismo no se cuenta otra vez.
   if (esNuevo) medir('pedir_fotos', { evento_id: evento, evento_titulo: datos.titulo, transaction_id: pedidoId,
     fotos: elegidas.length, impresas: imp, digitales: dig, value: imp * PRECIO_FOTO + dig * PRECIO_DIGITAL, currency: 'ARS' });
+  if (modificado) medir('modificar_pedido_galeria', { evento_id: evento, transaction_id: pedidoId, fotos: elegidas.length });
   // WhatsApp NO se abre solo: si se abriera acá taparía el cartel y no daría tiempo de copiar el alias.
   // Se abre desde el botón del cartel (enlace común, que ningún bloqueador de ventanas frena).
   $('pagoWa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg);
+  $('pagoTit').textContent = modificado ? '¡Pedido actualizado!' : '¡Pedido armado!';
+  $('pagoAviso').textContent = aviso; $('pagoAviso').hidden = !aviso;
   mostrarPago(nombre, imp * PRECIO_FOTO + dig * PRECIO_DIGITAL);
 }
 function mostrarPago(aNombre, total) {
