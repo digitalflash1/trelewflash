@@ -4948,7 +4948,7 @@ function elegirTipoSouv(key) {
     grupo.items.forEach((item, i) => {
         const btn = document.createElement("button");
         btn.className = "btn-medida" + (i === 0 ? " activo" : "");
-        btn.innerHTML = item.nombre + "<br><small>" + formatear(item.precio) + "</small>";
+        btn.innerHTML = escHtml(item.nombre) + "<br><small>" + formatear(item.precio) + "</small>";
         btn.onclick = (e) => elegirSouv(item, grupo.titulo, e.currentTarget);
         cont.appendChild(btn);
     });
@@ -5413,8 +5413,11 @@ const ESTILOS_CAL = [
       texto: "#f9fafb", domingo: "#f87171", sombra: "#374151", sutil: "#6b7280", acento: "#facc15" }
 ];
 /* Feriados que pone un decreto y la ley no deja calcular (los «puentes»
-   turísticos, un traslado especial). "MM-DD" suma un feriado; "-MM-DD" saca
-   uno que se movió. Al 30/11/2026 el Gobierno no decretó los puentes de 2027. */
+   turísticos, un traslado especial). El Dec. 614/2025 también permite trasladar
+   los feriados trasladables que caen sábado o domingo; el destino lo determina
+   la autoridad, así que al anunciarse se carga acá la fecha nueva y se quita la
+   original. "MM-DD" suma un feriado; "-MM-DD" saca uno que se movió.
+   Al 30/11/2026 el Gobierno no había decretado los puentes turísticos de 2027. */
 const FERIADOS_DECRETO = {};
 
 const cal = { diseno: "alrededor", medida: "15x21", anio: 2027, estilo: ESTILOS_CAL[0], ops: [],
@@ -5881,7 +5884,12 @@ function lienzoCalACanvas(anchoPedido) {
     if (!W0 || !H0) return null;
     const t = tamPxCal();
     let W = anchoPedido || t.w;
-    if (W * W * t.h / t.w > MAX_PX_CAL) W = Math.floor(Math.sqrt(MAX_PX_CAL * t.w / t.h));
+    if (W * W * t.h / t.w > MAX_PX_CAL) {
+        W = Math.floor(Math.sqrt(MAX_PX_CAL * t.w / t.h));
+        /* El alto se redondea al píxel: en algunas proporciones eso podía
+           dejar el canvas unos píxeles por encima del límite del celular. */
+        while (W * Math.round(W * t.h / t.w) > MAX_PX_CAL) W--;
+    }
     const H = Math.round(W * t.h / t.w), esc = W / W0;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
@@ -7287,6 +7295,50 @@ function avisoModal(texto) {
            'border-radius:10px;font-size:13px;color:#7c2d12;line-height:1.45;text-align:left;">' + texto + '</div>';
 }
 
+const WA_PENDIENTE_LS = "tf_wa_pendiente";
+let waPendiente = null;
+/* Anota en la hoja (pestaña ClicsWhatsApp) que el cliente tocó «Abrir WhatsApp»; sin esa fila, el local sabe que el
+   pedido N° X no llegó por chat y le escribe al número que dejó. */
+function avisarClicWhatsApp() {
+    const p = waPendiente;
+    if (!p || !PEDIDOS_URL) return;
+    try {
+        const cuerpo = JSON.stringify({ accion: "clicWhatsapp", numero: p.numero });
+        if (!(navigator.sendBeacon && navigator.sendBeacon(PEDIDOS_URL, cuerpo))) {
+            fetch(PEDIDOS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: cuerpo, keepalive: true }).catch(() => {});
+        }
+    } catch (e) {}
+    waPendiente = null;
+    try { localStorage.removeItem(WA_PENDIENTE_LS); } catch (e) {}
+    const b = document.getElementById("aviso-wa-pendiente");
+    if (b) b.remove();
+}
+/* «Cerrar» sin haber tocado el botón verde: se pregunta antes (era la forma más común de perder el WhatsApp). */
+function cerrarModalPedido() {
+    if (waPendiente && !confirm("Todavía no enviaste tu pedido por WhatsApp, y sin ese mensaje no podemos empezar. ¿Cerrar igual?")) return;
+    document.getElementById("modal-pedido").classList.add("oculto");
+}
+/* Si el cliente volvió a la página sin haber tocado el botón, se le recuerda (hasta 3 días). */
+function recordarWhatsAppPendiente() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(WA_PENDIENTE_LS) || "null"); } catch (e) {}
+    if (!p || !p.numero || !p.wa || Date.now() - p.ts > 3 * 864e5) { try { localStorage.removeItem(WA_PENDIENTE_LS); } catch (e) {} return; }
+    if (document.getElementById("aviso-wa-pendiente")) return;
+    waPendiente = p;
+    const b = document.createElement("div");
+    b.id = "aviso-wa-pendiente";
+    b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#14532d;color:#fff;padding:12px 14px;" +
+        "display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px;";
+    b.innerHTML = "<span>Tu pedido N° " + escHtml(String(p.numero)) + " está guardado, pero <b>falta enviarlo por WhatsApp</b>.</span>" +
+        '<a href="' + escHtml(p.wa) + '" target="_blank" rel="noopener" style="background:#25d366;color:#052e16;font-weight:bold;' +
+        'padding:8px 14px;border-radius:999px;text-decoration:none;">🟢 Enviar ahora</a>' +
+        '<button type="button" style="background:none;border:0;color:#fff;font-size:20px;cursor:pointer" aria-label="Cerrar">✕</button>';
+    b.querySelector("a").onclick = avisarClicWhatsApp;
+    b.querySelector("button").onclick = () => b.remove();
+    document.body.appendChild(b);
+}
+window.addEventListener("load", () => setTimeout(recordarWhatsAppPendiente, 1500));
+
 function mostrarResultadoPedido(numero, carpeta, wa, estado, sinImagenes) {
     const tit = document.getElementById("pedido-num-titulo");
     const det = document.getElementById("pedido-num-detalle");
@@ -7311,9 +7363,14 @@ function mostrarResultadoPedido(numero, carpeta, wa, estado, sinImagenes) {
     }
     document.getElementById("pedido-reintentar").classList.toggle("oculto", estado !== "error");
     waBtn.href = wa; waBtn.classList.remove("oculto");
+    /* Pedidos que entran a la hoja y nunca llegan por WhatsApp (17/12/2026): el cliente cerraba la ventana o la
+       página sin tocar el botón verde. Se anota que falta y, cuando toca el botón, se avisa al servidor. */
+    waPendiente = (estado === "ok" && numero) ? { numero: numero, wa: wa, ts: Date.now() } : null;
+    try { if (waPendiente) localStorage.setItem(WA_PENDIENTE_LS, JSON.stringify(waPendiente)); } catch (e) {}
     /* Conversión final: que el pedido se registre no significa que el cliente
        haya escrito. Esto mide el clic real que abre WhatsApp. */
     waBtn.onclick = function () {
+        avisarClicWhatsApp();
         medir("clic_whatsapp", { value: totalCarrito(), items: carrito.length, estado: estado, currency: "ARS" });
     };
     document.getElementById("modal-pedido").classList.remove("oculto");
