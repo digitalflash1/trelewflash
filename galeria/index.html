@@ -146,7 +146,7 @@ body.viendo-evento header h1{display:none}
 #cartelMenores input{flex:1;min-width:0;font-size:18px;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border:2px solid #ccc;border-radius:10px}
 #cartelMenores form button{border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px}
 #codigoError{color:#b00020;font-weight:700;font-size:14px;margin-top:6px}
-.f.priv:after{content:"🔒";position:absolute;right:4px;bottom:4px;font-size:13px;background:#000a;border-radius:4px;padding:0 4px}
+.f.priv{outline:3px solid #e53935;outline-offset:-3px}.f.priv:after{content:"🔒";position:absolute;right:4px;bottom:4px;font-size:13px;background:#000a;border-radius:4px;padding:0 4px}
 #vquitar{border:0;background:none;color:#ddd;text-decoration:underline;font-size:14px;padding:8px 6px;cursor:pointer}
 #quitar{position:fixed;inset:0;background:#000a;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
 #quitar.ver{display:flex}
@@ -386,7 +386,8 @@ function prepararMenores() {
   $('cartelTxt').textContent += ' ¿No está tu foto? Consultanos para liberarla, o pedinos el código para ver todas.';
   $('cartelWa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola! Estoy mirando las fotos de "' + datos.titulo + '" y no encuentro la mía. ¿Me ayudan?');
   $('cartelMenores').hidden = false;
-  let c = null; try { c = sessionStorage.getItem(claveCod); } catch (e) {}
+  let c = new URLSearchParams(location.search).get('codigo');
+  if (!c) try { c = sessionStorage.getItem(claveCod); } catch (e) {}
   if (c) desbloquear(c, true);
 }
 async function hashCodigo(c) {
@@ -543,7 +544,7 @@ function pintar() {
   if (!lista.length) { g.innerHTML = '<p class="vacio">' + (soloSel ? 'Todavía no elegiste ninguna.' : 'No hay fotos con ese número.') + '</p>'; }
   else if (soloSel) g.innerHTML = lista.map((f, i) => filaElegida(f, i)).join('');
   else g.innerHTML = lista.map((f, i) =>
-    `<div class="f${sel.has(f.n) ? ' sel' : ''}" style="flex-basis:${f.w / f.h * 150}px" data-i="${i}">
+    `<div class="f${sel.has(f.n) ? ' sel' : ''}${f.k ? ' priv' : ''}" style="flex-basis:${f.w / f.h * 150}px" data-i="${i}">
       <img loading="lazy" src="${fotoUrl(f)}" width="${f.w}" height="${f.h}" alt="Foto ${numero(f.n)} del evento">
       <span class="num">${numero(f.n)}</span><span class="ck" data-ck="1">✓</span>
       ${sel.has(f.n) ? `<span class="ped">${describir(sel.get(f.n))}</span>` : ''}</div>`).join('');
