@@ -136,6 +136,28 @@ body.viendo-evento header h1{display:none}
 #datosError{color:#b00020;font-weight:700}
 #datos .cerrar{display:block;width:100%;margin-top:10px;border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:13px;font-weight:800;font-size:16px}
 #datos .volver{background:#fff;color:#444;border:2px solid #ccc;font-size:15px;padding:11px}
+#cartelMenores{background:#fff;border-left:6px solid var(--ng);border-radius:10px;margin:8px;padding:14px 16px;font-size:15px;line-height:1.4}
+#cartelMenores b{font-size:16px}
+#cartelMenores .acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#cartelMenores .acc button,#cartelMenores .acc a{border:2px solid var(--ng);background:#fff;color:var(--ng);border-radius:10px;padding:10px 14px;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer}
+#cartelMenores .acc .wa{background:#25d366;border-color:#25d366;color:#000}
+#cartelMenores form{display:none;gap:8px;margin-top:10px}
+#cartelMenores form.ver{display:flex}
+#cartelMenores input{flex:1;min-width:0;font-size:18px;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border:2px solid #ccc;border-radius:10px}
+#cartelMenores form button{border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px}
+#codigoError{color:#b00020;font-weight:700;font-size:14px;margin-top:6px}
+.f.priv:after{content:"🔒";position:absolute;right:4px;bottom:4px;font-size:13px;background:#000a;border-radius:4px;padding:0 4px}
+#vquitar{border:0;background:none;color:#ddd;text-decoration:underline;font-size:14px;padding:8px 6px;cursor:pointer}
+#quitar{position:fixed;inset:0;background:#000a;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+#quitar.ver{display:flex}
+#quitar form,#quitar .gracias{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px;border-top:8px solid var(--am);max-height:92vh;overflow:auto}
+#quitar h2{font-size:19px;margin-bottom:6px}#quitar p{font-size:14px;line-height:1.35;margin:6px 0}
+#quitar label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+#quitar textarea,#quitar input{width:100%;font-size:16px;padding:10px 12px;border:2px solid #ccc;border-radius:10px;font-family:inherit}
+#quitar textarea{min-height:84px;resize:vertical}
+#quitar .cerrar{display:block;width:100%;margin-top:10px;border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:13px;font-weight:800;font-size:16px;text-align:center;text-decoration:none}
+#quitar .volver{background:#fff;color:#444;border:2px solid #ccc;font-size:15px;padding:11px}
+#quitarError{color:#b00020;font-weight:700}
 </style>
 </head>
 <body>
@@ -156,6 +178,19 @@ body.viendo-evento header h1{display:none}
   <h2 id="bannerTitulo"></h2>
 </section>
 <div id="recibidas" hidden></div>
+<div id="cartelMenores" hidden>
+  <b>🔒 Hay fotos de este evento que no se muestran en internet</b>
+  <p id="cartelTxt"></p>
+  <div class="acc">
+    <a class="wa" id="cartelWa" href="#" target="_blank" rel="noopener">¿No está tu foto? Consultanos</a>
+    <button type="button" id="cartelCod">Tengo un código</button>
+  </div>
+  <form id="codigoForm" novalidate>
+    <input id="codigoIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="Código" aria-label="Código del evento">
+    <button type="submit">Ver fotos</button>
+  </form>
+  <p id="codigoError" hidden></p>
+</div>
 <div id="resumen" hidden></div>
 <main id="grilla"></main>
 <button id="compartir" type="button" hidden>Pasarle esta lista a alguien (no envía el pedido)</button>
@@ -168,6 +203,7 @@ body.viendo-evento header h1{display:none}
   <div class="t" id="vt"></div>
   <div id="vdisp" hidden></div>
   <div class="bt"><button class="el" id="vel">☆ Elegir</button></div>
+  <button id="vquitar" type="button">¿Querés que quitemos esta foto?</button>
   <div id="vop" hidden>
     <label><input type="checkbox" id="vimp"> Impresa</label>
     <select id="vmed" aria-label="Medida"></select>
@@ -176,6 +212,25 @@ body.viendo-evento header h1{display:none}
   </div>
   <button class="nav s" id="sig">›</button>
 </div>
+
+<div id="quitar"><form id="quitarForm" novalidate>
+  <h2>¿Querés que quitemos esta foto?</h2>
+  <p id="quitarFoto"></p>
+  <p>La sacamos de la web. Contanos el motivo y dejanos tu WhatsApp para avisarte cuando esté lista.</p>
+  <label for="quitarMotivo">Motivo</label>
+  <textarea id="quitarMotivo" maxlength="500" placeholder="Ej.: es mi hijo y no queremos que esté en internet"></textarea>
+  <label for="quitarTel">Tu WhatsApp</label>
+  <input id="quitarTel" type="tel" autocomplete="tel" inputmode="tel" placeholder="Ej.: 280 4123456">
+  <p id="quitarError" hidden></p>
+  <button class="cerrar" type="submit">Pedir que la quiten</button>
+  <button class="cerrar volver" type="button" id="quitarVolver">Cancelar</button>
+</form>
+<div class="gracias" id="quitarGracias" hidden>
+  <h2>Recibimos tu pedido</h2>
+  <p>Vamos a quitar la foto y te avisamos por WhatsApp. Si querés que lo veamos más rápido, escribinos también:</p>
+  <a class="cerrar" id="quitarWa" href="#" target="_blank" rel="noopener" style="background:#25d366;color:#000">Avisarnos por WhatsApp</a>
+  <button class="cerrar volver" type="button" id="quitarCerrar">Cerrar</button>
+</div></div>
 
 <div id="datos"><form id="datosForm" novalidate>
   <h2>¿A nombre de quién va el pedido?</h2>
@@ -234,9 +289,11 @@ const evento = new URLSearchParams(location.search).get('e');
 const grupo = new URLSearchParams(location.search).get('grupo');  // un evento de la web con varias funciones
 const clave = 'tf_galeria_' + (evento || 'lista');
 const dir = 'eventos/' + evento + '/';
-const dirFotos = 'https://fotos.trelewflash.com.ar/eventos/' + evento + '/fotos/';
+const dirEvento = 'https://fotos.trelewflash.com.ar/eventos/' + evento + '/';
+const dirFotos = dirEvento + 'fotos/';
 // Cada foto puede traer su versión (`v`, sale del contenido): una retocada cambia de dirección y no queda la vieja en caché.
-const fotoUrl = f => `${dirFotos}${f.n}.webp?v=${f.v || 'b900'}`;
+/* Las fotos reservadas (chicos y chicas) no están en esta carpeta: están en una con un nombre que solo se sabe con el código. */
+const fotoUrl = f => `${f.k ? dirEvento + 'p-' + f.k + '/' : dirFotos}${f.n}.webp?v=${f.v || 'b900'}`;
 try {
   // Las selecciones guardadas antes eran solo una lista de nombres.
   sel = new Map(JSON.parse(localStorage.getItem(clave) || '[]').map(x => {
@@ -247,6 +304,17 @@ try {
 } catch (e) {}
 const guardar = () => { try { localStorage.setItem(clave, JSON.stringify([...sel])); } catch (e) {} };
 const numero = n => n.replace(/\D/g, '').replace(/^0+/, '') || n;
+/* Fotos que el local ocultó desde el admin (17/12/2026): por número, vía el .gs de pedidos. Si no contesta en 3 s
+   o falla, la galería se muestra completa (la ocultación es un extra, no puede trabar la página). */
+let ocultasWeb = new Set();
+function ocultasDelLocal() {
+  const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 3000);
+  return fetch(PEDIDOS_URL + '?accion=fotosOcultas&evento=' + encodeURIComponent(evento), ctl ? { signal: ctl.signal } : {})
+    .then(r => r.json()).then(j => new Set((j && j.fotos || []).map(n => String(n).replace(/^0+/, ''))))
+    .catch(() => new Set()).finally(() => { if (t) clearTimeout(t); });
+}
+/* Lo que viene de eventos.json va como texto, nunca como HTML (revisión del 12/12/2026). */
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 if (!evento) {
   medir('ver_lista_galerias', { grupo: grupo || '' });
@@ -257,9 +325,12 @@ if (!evento) {
     $('tit').textContent = 'Fotos de eventos';
     $('sub').textContent = grupo ? 'Elegí la función' : 'Elegí un evento';
     document.querySelector('.barra').hidden = true; $('pie').hidden = true;
-    $('grilla').innerHTML = l.map(e => `<a class="ev" href="compartir/${e.id}/"><b>${e.titulo}</b><span>${e.fecha}</span></a>`).join('');
+    $('grilla').innerHTML = l.map(e => `<a class="ev" href="compartir/${encodeURIComponent(e.id)}/"><b>${esc(e.titulo)}${e.protegida ? " 🔒" : ""}</b><span>${esc(e.fecha)}</span></a>`).join('');
   });
-} else fetch(dir + 'manifest.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+} else fetch(dir + 'manifest.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => ocultasDelLocal().then(oc => {
+  ocultasWeb = oc; if (oc.size) d.fotos = d.fotos.filter(f => !oc.has(numero(f.n)));
+  return d;
+})).then(d => {
   datos = d; fotos = d.fotos;
   grupales = new Set(fotos.filter(f => (f.p || 0) >= GRUPAL).map(f => f.n));
   sinDigitalEnGrupales(sel); guardar();
@@ -277,10 +348,12 @@ if (!evento) {
   $('eventoBanner').hidden = false;
   setMeta('og:title', d.titulo + ' · Trelewflash', 'property');
   setMeta('og:description', `Fotos de ${d.titulo}. Elegí tus favoritas y pedilas por WhatsApp.`, 'property');
-  setMeta('og:image', `https://trelewflash.com.ar/assets/og/eventos/${evento}.jpg`, 'property');
+  // Con fotos reservadas la portada compartida es la genérica: la propia podría tener chicos.
+  setMeta('og:image', d.ocultas > 0 ? 'https://trelewflash.com.ar/assets/og-image.jpg?v=3' : `https://trelewflash.com.ar/assets/og/eventos/${evento}.jpg`, 'property');
   setMeta('og:url', `https://trelewflash.com.ar/galeria/compartir/${evento}/`, 'property');
   setMeta('description', `Fotos de ${d.titulo}. Elegí tus favoritas y pedilas por WhatsApp.`, 'name');
-  $('sub').textContent = d.fecha + ' · ' + fotos.length + ' fotos · tocá las que te gusten';
+  ponerSub();
+  prepararMenores();
   $('precio').textContent = `Impresa ${MEDIDAS[0]} o más chica: ${plata(PRECIO_FOTO)} c/u · Digital: ${plata(PRECIO_DIGITAL)} (no las grupales)`;
   $('vmed').innerHTML = MEDIDAS.map(m => `<option>${m}</option>`).join('');
   $('precio').hidden = false;
@@ -293,6 +366,87 @@ if (!evento) {
   document.querySelector('.barra').hidden = true; $('pie').hidden = true;
   $('grilla').innerHTML = '<p class="vacio"><a href="./">Ver todos los eventos</a></p>';
 });
+
+function ponerSub() {
+  const oc = (datos.ocultas || 0) - fotos.filter(f => f.k).length;
+  $('sub').textContent = datos.fecha + ' · ' + fotos.length + ' fotos' + (fotos.length ? ' · tocá las que te gusten' : '') +
+    (oc > 0 ? ' · ' + oc + ' reservadas' : '');
+}
+
+/* ══ Fotos con chicos y chicas (17/12/2026) ══
+   El manifiesto público trae solo las fotos sin menores y `ocultas` (cuántas faltan). Las reservadas están en R2 en una
+   carpeta `p-<token>` y su lista en `c-<hash>.js`, donde hash = SHA-256(evento|CÓDIGO|tf-menores): sin el código no
+   hay forma de saber ni el nombre del archivo. El código lo da el local. Lo armó proteger_galerias.py. */
+const claveCod = 'tf_codigo_' + evento;
+function prepararMenores() {
+  if (!(datos.ocultas > 0)) return;
+  $('cartelTxt').textContent = fotos.length
+    ? 'En este evento salen chicos y chicas, y esas fotos no se publican en internet: solo se ven en el local. Las de adultos sí están acá abajo.'
+    : 'En este evento salen chicos y chicas, y esas fotos no se publican en internet: solo se ven en el local o con un código que te damos nosotros.';
+  $('cartelTxt').textContent += ' ¿No está tu foto? Consultanos para liberarla, o pedinos el código para ver todas.';
+  $('cartelWa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola! Estoy mirando las fotos de "' + datos.titulo + '" y no encuentro la mía. ¿Me ayudan?');
+  $('cartelMenores').hidden = false;
+  let c = null; try { c = sessionStorage.getItem(claveCod); } catch (e) {}
+  if (c) desbloquear(c, true);
+}
+async function hashCodigo(c) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(evento + '|' + c + '|tf-menores'));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
+}
+async function desbloquear(codigo, callado) {
+  const c = String(codigo).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!c) return;
+  let h; try { h = await hashCodigo(c); } catch (e) { return; }
+  const s = document.createElement('script');
+  window.__tfPrivada = null;
+  s.src = dirEvento + 'c-' + h + '.js';
+  s.onload = () => {
+    const p = window.__tfPrivada; s.remove();
+    if (!p || !p.fotos) return mal(callado);
+    const ya = new Set(fotos.map(f => f.n));
+    fotos = fotos.concat(p.fotos.filter(f => !ya.has(f.n) && !ocultasWeb.has(numero(f.n))).map(f => Object.assign({}, f, { k: p.k })))
+      .sort((a, b) => a.n < b.n ? -1 : a.n > b.n ? 1 : 0);
+    grupales = new Set(fotos.filter(f => (f.p || 0) >= GRUPAL).map(f => f.n));
+    try { sessionStorage.setItem(claveCod, c); } catch (e) {}
+    medir('codigo_galeria', { evento_id: evento });
+    $('cartelMenores').hidden = true; ponerSub(); pintar();
+  };
+  s.onerror = () => { s.remove(); mal(callado); };
+  document.head.appendChild(s);
+}
+function mal(callado) {
+  try { sessionStorage.removeItem(claveCod); } catch (e) {}
+  if (callado) return;
+  $('codigoError').textContent = 'Ese código no es de este evento. Fijate que esté bien escrito o consultanos por WhatsApp.';
+  $('codigoError').hidden = false;
+}
+$('cartelCod').onclick = () => { $('codigoForm').classList.toggle('ver'); $('codigoIn').focus(); };
+$('codigoForm').onsubmit = e => { e.preventDefault(); $('codigoError').hidden = true; desbloquear($('codigoIn').value, false); };
+
+/* ══ «¿Querés que quitemos esta foto?» ══
+   Va a la pestaña QuitarFotos (acción quitarFoto del .gs de pedidos) y deja armado un WhatsApp al local. */
+$('vquitar').onclick = () => {
+  const f = lista[actual]; if (!f) return;
+  $('quitarFoto').innerHTML = 'Foto <b>' + esc(numero(f.n)) + '</b> de ' + esc(datos.titulo);
+  $('quitarError').hidden = true; $('quitarGracias').hidden = true; $('quitarForm').hidden = false;
+  $('quitar').classList.add('ver'); $('quitarMotivo').focus();
+};
+const cerrarQuitar = () => $('quitar').classList.remove('ver');
+$('quitarVolver').onclick = cerrarQuitar; $('quitarCerrar').onclick = cerrarQuitar;
+$('quitarForm').onsubmit = e => {
+  e.preventDefault();
+  const f = lista[actual]; const motivo = $('quitarMotivo').value.trim(), tel = $('quitarTel').value.replace(/\D/g, '');
+  const err = t => { $('quitarError').textContent = t; $('quitarError').hidden = false; };
+  if (motivo.length < 3) return err('Contanos el motivo, aunque sea en pocas palabras.');
+  if (tel.length < 8) return err('Escribí tu WhatsApp con código de área, así te avisamos.');
+  try {
+    fetch(PEDIDOS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ accion: 'quitarFoto', evento_id: evento, evento: datos.titulo, foto: numero(f.n), motivo, whatsapp: tel }) }).catch(() => {});
+  } catch (x) {}
+  medir('quitar_foto', { evento_id: evento });
+  $('quitarWa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola! Quiero que quiten la foto ' + numero(f.n) + ' del evento "' + datos.titulo + '". Motivo: ' + motivo + '. Mi WhatsApp: ' + tel);
+  $('quitarForm').hidden = true; $('quitarGracias').hidden = false;
+};
 
 /* La dirección que se ve (y que la gente copia y pega en WhatsApp) es la página compartir/<id>/,
    que tiene la portada y el título del evento; galeria/?e=<id> solo mostraría la vista previa genérica.
