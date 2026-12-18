@@ -37,7 +37,7 @@
 "web": "tutu-maramba-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/tutu-maramba-2026-12/",
-"portada": "https://lh3.googleusercontent.com/d/1h46jWTUswwGrG-glpc27uonaBzEEIsU1"
+"protegida": true
 },
 {
 "id": "jardin-429-turno-tarde-2026-12",
@@ -207,7 +207,7 @@
 "web": "730-academico-turno-manana-turismo-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/730-academico-turno-manana-turismo-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1yLDOxaXk79iyHxRCaYdTkExWSzw8VYEw"
 },
 {
 "id": "730-academico-hs-turno-tarde-2026-12",
@@ -217,7 +217,7 @@
 "web": "730-academico-hs-turno-tarde-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/730-academico-hs-turno-tarde-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/14q-dwTkdj_oQkc1gH29c1fL3bQ9it_Lx"
 },
 {
 "id": "jardin-429-artistico-16-hs-2026-12",
@@ -227,7 +227,7 @@
 "web": "jardin-429-artistico-16-hs-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/jardin-429-artistico-16-hs-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1xpoU8E4zW72qtVb4auhRy3Sfcazy0k6T"
 },
 {
 "id": "jardin-429-artistico-11-hs-2026-12",
@@ -237,7 +237,7 @@
 "web": "jardin-429-artistico-11-hs-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/jardin-429-artistico-11-hs-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1UIfiW7DC-6oNl45VHLmZfWnCVBZTCIo0"
 },
 {
 "id": "724-academico-2026-12",
@@ -247,7 +247,7 @@
 "web": "724-academico-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/724-academico-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1EHCyt9aOC4ubuNbQGoWf76_CGCSY0540"
 },
 {
 "id": "747-academico-2026-12",
@@ -277,7 +277,7 @@
 "web": "flashmob-juveniles-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/flashmob-juveniles-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1nhqrSrHGtKk_0aposBYmcjHlMpfSiZzG"
 },
 {
 "id": "flashmob-kids-2026-12",
@@ -287,7 +287,7 @@
 "web": "flashmob-kids-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/flashmob-kids-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1TUsJuwWC7JoxveW2ILvf8Z9IO5PZtQGk"
 },
 {
 "id": "jardin-nidito-2026-12",
@@ -297,7 +297,7 @@
 "web": "jardin-nidito-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/jardin-nidito-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1pL3a1mRA-PbXJGBzstbvGq4u8HhXMpDg"
 },
 {
 "id": "mama-pata-academico-y-artistico-2026-12",
@@ -307,7 +307,7 @@
 "web": "mama-pata-academico-y-artistico-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/mama-pata-academico-y-artistico-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1YnR5ijdyRE5Z0wZlfs9EizXmT8nDPXZB"
 },
 {
 "id": "instituto-antonella-sandra-liberetti-2026-12",
@@ -337,7 +337,7 @@
 "web": "evita-turno-manana-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/evita-turno-manana-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1xzGp7JhzpQseR9XAeigxn961bt4Pr7i8"
 },
 {
 "id": "bichito-de-luz-gim-n-2-2026-12",
@@ -347,7 +347,7 @@
 "web": "bichito-de-luz-gim-n-2-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/bichito-de-luz-gim-n-2-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1sWKybBAsVm9YWuakKUfu3vIo0BkeU6Xt"
 },
 {
 "id": "escuela-del-sol-artistico-2026-12",
@@ -357,7 +357,7 @@
 "web": "escuela-del-sol-artistico-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/escuela-del-sol-artistico-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1ejP8IJsjwVe0cpIiipAgW8_354JrVJYu"
 },
 {
 "id": "escuela-n-771-gim-escuela-n-726-2026-12",
@@ -367,7 +367,7 @@
 "web": "escuela-n-771-gim-escuela-n-726-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/escuela-n-771-gim-escuela-n-726-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1KWDppqy_HoZOwwi7Yd80aFzptYJ64yuD"
 },
 {
 "id": "evita-turno-tarde-10-30-hs-2026-11",
@@ -387,7 +387,7 @@
 "web": "culto-de-gracia-n-avellaneda-escuela-n-19-2026-12",
 "tipo": "egresados",
 "compartir": "compartir/culto-de-gracia-n-avellaneda-escuela-n-19-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1uwhEEfWV7f1_cin6AofceeVYUaqFNEeP"
 },
 {
 "id": "el-galardon-2026-12",
@@ -397,7 +397,7 @@
 "web": "el-galardon-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/el-galardon-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1vUusc_ClCLLHZRgedKacJRJn4SQR9xD4"
 },
 {
 "id": "jura-de-abogados-2026-12",
@@ -407,7 +407,7 @@
 "web": "jura-de-abogados-2026-12",
 "tipo": "abogados",
 "compartir": "compartir/jura-de-abogados-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1xnP2m5fLc6K7_LzDhe39PSbYDG-ImGyo"
 },
 {
 "id": "ima-secundario-academico-2026-12",
@@ -417,7 +417,7 @@
 "web": "ima-secundario-academico-2026-12",
 "tipo": "ima",
 "compartir": "compartir/ima-secundario-academico-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1Z38OJ5OYabrNjo01rCS-PAZ2pbeqH08M"
 },
 {
 "id": "raices-2026-12",
@@ -437,7 +437,7 @@
 "web": "aeroclub-academico-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/aeroclub-academico-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/164LyFqEuElCLNo0r8uaO-nE5llqF6XOv"
 },
 {
 "id": "360-arte-multiespacio-2026-12",
@@ -467,7 +467,7 @@
 "web": "cierre-de-talleres-municipales-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/cierre-de-talleres-municipales-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1oLJ3JBLz2F49d9cXlsVyyrBffbBNcFeD"
 },
 {
 "id": "i-p-p-i-academico-ingles-2026-12",
@@ -477,7 +477,7 @@
 "web": "i-p-p-i-academico-ingles-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/i-p-p-i-academico-ingles-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1Ggi57ZiB1cB6b59taiHJXyuNbgnUN_nT"
 },
 {
 "id": "danzas-greys-2026-12",
@@ -497,7 +497,7 @@
 "web": "gala-aerobica-municipal-18-oohs-gim-n-1-2026-12",
 "tipo": "gimnasia",
 "compartir": "compartir/gala-aerobica-municipal-18-oohs-gim-n-1-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1rWDOOCEPL8VsoV8GNlvZWZa2bOwsksb9"
 },
 {
 "id": "a-t-s-a-2026-12",
@@ -507,7 +507,7 @@
 "web": "a-t-s-a-2026-12",
 "tipo": "atsa",
 "compartir": "compartir/a-t-s-a-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1Y1iFh0Pn9imYDbccgPPxgoU09YchvzpC"
 },
 {
 "id": "oficial-de-policia-diplomas-2026-12",
@@ -517,7 +517,7 @@
 "web": "oficial-de-policia-diplomas-2026-12",
 "tipo": "formal",
 "compartir": "compartir/oficial-de-policia-diplomas-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1nN97-onXsZ9wALjWYjiohkKnNiI4DVes"
 },
 {
 "id": "distinciones-mejor-companero-escuela-n-5-2026-12",
@@ -527,7 +527,7 @@
 "web": "distinciones-mejor-companero-escuela-n-5-2026-12",
 "tipo": "jardin-escuela",
 "compartir": "compartir/distinciones-mejor-companero-escuela-n-5-2026-12/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1EHcO0fGwNuxTxiORcOw5Vk99YNCXw092"
 },
 {
 "id": "telas-en-los-aires-dia-domingo-20-30hs-2026-11",
@@ -537,7 +537,7 @@
 "web": "telas-en-los-aires-dia-domingo-20-30hs-2026-11",
 "tipo": "fiesta",
 "compartir": "compartir/telas-en-los-aires-dia-domingo-20-30hs-2026-11/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1i_g2MbbYYFh2gALCzY7fN95YQ1NMT5BF"
 },
 {
 "id": "mv-dance-2026-11",
@@ -557,7 +557,7 @@
 "web": "telas-en-los-aires-dia-sabado-2026-11",
 "tipo": "fiesta",
 "compartir": "compartir/telas-en-los-aires-dia-sabado-2026-11/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1Kj0hIUg1xjA7pMJuNEzg3WUnhPIrD9AH"
 },
 {
 "id": "telas-en-el-aire-domingo-18-00hs-2026-11",
@@ -567,7 +567,7 @@
 "web": "telas-en-el-aire-domingo-18-00hs-2026-11",
 "tipo": "fiesta",
 "compartir": "compartir/telas-en-el-aire-domingo-18-00hs-2026-11/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1zgoPDGSQ0_9SxZIECDUNoBYnTJK31pwt"
 },
 {
 "id": "kya-gala-t-espanol-2026-11",
@@ -617,7 +617,7 @@
 "web": "confirmacion-maria-auxiliadora-2026-11",
 "tipo": "ima",
 "compartir": "compartir/confirmacion-maria-auxiliadora-2026-11/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/18oQEGijOZ0gs4JQmeu77WJu6Ql3q_LJy"
 },
 {
 "id": "nadia-troncoso-en-el-gimnasio-n1-2026-11",
@@ -647,7 +647,7 @@
 "web": "jardin-437-t-m-dia-de-la-tradicion-2026-11",
 "tipo": "jardin-escuela",
 "compartir": "compartir/jardin-437-t-m-dia-de-la-tradicion-2026-11/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/15Cy3epfTCAUi_FKyKTtkq9015m3st2aU"
 },
 {
 "id": "jura-del-colegio-publico-de-abogados-2026-11",
@@ -657,7 +657,7 @@
 "web": "jura-del-colegio-publico-de-abogados-2026-11",
 "tipo": "abogados",
 "compartir": "compartir/jura-del-colegio-publico-de-abogados-2026-11/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1yISRg_flgXBawhQMHbYYiyyRPSQ_iDZa"
 },
 {
 "id": "garbo-gitano-confesiones-de-una-bailaora-2026-11",
@@ -707,7 +707,7 @@
 "web": "dia-de-la-tradicion-del-sol-2026-11",
 "tipo": "fiesta",
 "compartir": "compartir/dia-de-la-tradicion-del-sol-noviembre-2026/",
-"protegida": true
+"portada": "https://fotos.trelewflash.com.ar/eventos/dia-de-la-tradicion-del-sol-noviembre-2026/fotos/FAB_3919.webp"
 },
 {
 "id": "sandra-halloween",
@@ -727,7 +727,7 @@
 "web": "comunion-san-pedro-y-san-pablo-2026-10",
 "tipo": "fiesta",
 "compartir": "compartir/comunion-san-pedro-y-san-pablo-2026-10/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1StaWBfvNPogMFEHoa9IxVSihIklEqlUa"
 },
 {
 "id": "encuentro-de-salsa-y-bachata-en-el-centro-cultural-octubre-2-2026-10",
@@ -747,7 +747,7 @@
 "web": "jura-del-colegio-publico-de-abogados-octubre-2026-2026-10",
 "tipo": "abogados",
 "compartir": "compartir/jura-del-colegio-publico-de-abogados-octubre-2026-2026-10/",
-"protegida": true
+"portada": "https://trelewflash.com.ar/assets/eventos/jura-colegio-de-abogados-octubre-2026.jpg"
 },
 {
 "id": "aniversario-del-grupo-folklorico-el-michay-en-el-teatro-el-a-2026-10",
@@ -767,7 +767,7 @@
 "web": "360-cantantes-en-el-teatro-el-arbol-octubre-2026-2026-10",
 "tipo": "fiesta",
 "compartir": "compartir/360-cantantes-en-el-teatro-el-arbol-octubre-2026-2026-10/",
-"protegida": true
+"portada": "https://trelewflash.com.ar/assets/eventos/360-cantantes-teatro-el-arbol-octubre-2026.jpg"
 },
 {
 "id": "grupo-de-folklore-asir-en-el-centro-cultural-octubre-2026-2026-10",
@@ -807,7 +807,7 @@
 "web": "ides-educacion-fisica-en-el-teatro-verdi-octubre-2026-2026-10",
 "tipo": "deporte",
 "compartir": "compartir/ides-educacion-fisica-en-el-teatro-verdi-octubre-2026-2026-10/",
-"protegida": true
+"portada": "https://trelewflash.com.ar/assets/eventos/ides-educacion-fisica-teatro-verdi-octubre-2026.jpg"
 },
 {
 "id": "encuentro-de-folklore-en-el-centro-cultural-septiembre-2026-2026-09",
@@ -877,7 +877,7 @@
 "web": "acto-academico-egresados-escuela-7716-agosto-2026",
 "tipo": "egresados",
 "compartir": "compartir/acto-academico-egresados-escuela-7716-agosto-2026/",
-"protegida": true
+"portada": "https://digitalflashtw.wordpress.com/wp-content/uploads/2026/08/dsc_0651.jpg?w=640"
 },
 {
 "id": "dia-del-folklore-trelew",
@@ -887,7 +887,7 @@
 "web": "dia-del-folklore-trelew",
 "tipo": "fiesta",
 "compartir": "compartir/dia-del-folklore-trelew/",
-"protegida": true
+"portada": "https://digitalflashtw.wordpress.com/wp-content/uploads/2026/08/dsc_4190.jpg?w=640"
 },
 {
 "id": "remembranza-por-alma-gitana-a-cargo-de-nadia-troncoso-agosto-2026",
@@ -967,7 +967,7 @@
 "web": "jura-colegio-publico-de-abogados-agosto-2026",
 "tipo": "abogados",
 "compartir": "compartir/jura-colegio-publico-de-abogados-agosto-2026/",
-"protegida": true
+"portada": "https://digitalflashtw.wordpress.com/wp-content/uploads/2026/08/dsc_9416.jpg?w=640"
 },
 {
 "id": "legado-criollo-en-el-centro-cultural-agosto-2026",
@@ -987,7 +987,7 @@
 "web": "flashmob-en-el-gimnasio-n1-agosto-2026",
 "tipo": "fiesta",
 "compartir": "compartir/flashmob-en-el-gimnasio-n1-agosto-2026-flashmob-17-hs/",
-"protegida": true
+"portada": "https://digitalflashtw.wordpress.com/wp-content/uploads/2026/08/dsc_6798.jpg?w=640"
 },
 {
 "id": "flashmob-en-el-gimnasio-n1-agosto-2026-flashmob-19-hs",
@@ -997,7 +997,7 @@
 "web": "flashmob-en-el-gimnasio-n1-agosto-2026",
 "tipo": "fiesta",
 "compartir": "compartir/flashmob-en-el-gimnasio-n1-agosto-2026-flashmob-19-hs/",
-"protegida": true
+"portada": "https://digitalflashtw.wordpress.com/wp-content/uploads/2026/08/dsc_6798.jpg?w=640"
 },
 {
 "id": "misa-flor-blanca-ima-noviembre-2025",
@@ -1007,7 +1007,7 @@
 "web": "misa-flor-blanca-ima-noviembre-2025",
 "tipo": "ima",
 "compartir": "compartir/misa-flor-blanca-ima-noviembre-2025/",
-"protegida": true
+"portada": "https://digitalflashtw.wordpress.com/wp-content/uploads/2025/11/dsc_8394.jpg?w=640"
 },
 {
 "id": "comunion-san-pedro-y-san-pablo-2025-10-2",
@@ -1017,7 +1017,7 @@
 "web": "comunion-san-pedro-y-san-pablo-2025-10-2",
 "tipo": "fiesta",
 "compartir": "compartir/comunion-san-pedro-y-san-pablo-2025-10-2/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1p5xy34st8CaDPun_WTGSQTkheTk_-IfG"
 },
 {
 "id": "comunion-san-pedro-y-san-pablo-2025-10",
@@ -1027,7 +1027,7 @@
 "web": "comunion-san-pedro-y-san-pablo-2025-10",
 "tipo": "fiesta",
 "compartir": "compartir/comunion-san-pedro-y-san-pablo-2025-10/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1t3Ma5vDUuUANqFiZB1PLo3iQXao2mgxp"
 },
 {
 "id": "comunion-san-pedro-y-san-pablo-2025-09",
@@ -1037,6 +1037,6 @@
 "web": "comunion-san-pedro-y-san-pablo-2025-09",
 "tipo": "fiesta",
 "compartir": "compartir/comunion-san-pedro-y-san-pablo-2025-09/",
-"protegida": true
+"portada": "https://lh3.googleusercontent.com/d/1AkmocXdIkeD3ktALJYH5ac_nysfZOhJa"
 }
 ]
