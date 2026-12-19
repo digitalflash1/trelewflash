@@ -717,6 +717,20 @@ function pedidoPrevio(nombre) {
   } catch (e) {}
   return null;
 }
+/* Las MISMAS fotos pedidas otra vez (19/12/2026): pasadas las 2 horas salía otro pedido igual (una clienta volvió a tocar
+   «Pedir» al día siguiente y quedó dos veces). Durante 7 días, con el mismo nombre, WhatsApp y fotos, va el mismo número:
+   el backend contesta «repetido» y no crea otro. Con otras fotos siguen valiendo las 2 horas de arriba. */
+const PLAZO_REPETIDO = 7 * 24 * 3600000;
+const soloFotos = firma => String(firma || '').slice(String(firma || '').lastIndexOf('|') + 1);
+const finTel = t => String(t || '').replace(/\D/g, '').slice(-7);
+function pedidoRepetido(nombre, telefono, firma) {
+  try {
+    const u = JSON.parse(localStorage.getItem(claveUltimo) || 'null');
+    if (u && u.id && Date.now() - u.t < PLAZO_REPETIDO && normNombre(u.nombre) === normNombre(nombre)
+      && finTel(u.telefono) === finTel(telefono) && soloFotos(u.firma) === soloFotos(firma)) return u;
+  } catch (e) {}
+  return null;
+}
 const nuevoPedidoId = () => {
   const hex = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
   const hoy = new Date(), dd = n => String(n).padStart(2, '0');
@@ -732,8 +746,13 @@ async function armarPedido(nombre, telefono) {
     cliente: { nombre, telefono },
     fotos: elegidas.map(f => { const p = sel.get(f.n); return { n: f.n, impresa: p.impresa, digital: p.digital, medida: p.medida }; }) });
   const previo = pedidoPrevio(nombre);
+  const repetido = previo ? null : pedidoRepetido(nombre, telefono, firma);
   let pedidoId = '', esNuevo = false, modificado = false, aviso = '', creado = Date.now();
-  if (previo) { pedidoId = previo.id; creado = previo.t; }
+  if (previo || repetido) { pedidoId = (previo || repetido).id; creado = (previo || repetido).t; }
+  if (repetido) {
+    const d = new Date(repetido.t);
+    aviso = `Este pedido ya lo habías hecho el ${d.getDate()}/${d.getMonth() + 1}: es el mismo, no hace falta pagarlo dos veces.`;
+  }
   if (previo && previo.firma !== firma) {
     // Otras fotos que la vez anterior: se intenta cambiar ese mismo pedido (hasta 2 intentos: es idempotente).
     const boton = $('enviar'), textoBoton = boton.textContent;
