@@ -722,6 +722,7 @@ function pedidoPrevio(nombre) {
    el backend contesta «repetido» y no crea otro. Con otras fotos siguen valiendo las 2 horas de arriba. */
 const PLAZO_REPETIDO = 7 * 24 * 3600000;
 const soloFotos = firma => String(firma || '').slice(String(firma || '').lastIndexOf('|') + 1);
+const numerosDe = firma => soloFotos(firma).split(',').map(x => x.split(':')[0]);
 const finTel = t => String(t || '').replace(/\D/g, '').slice(-7);
 function pedidoRepetido(nombre, telefono, firma) {
   try {
@@ -753,7 +754,13 @@ async function armarPedido(nombre, telefono) {
     const d = new Date(repetido.t);
     aviso = `Este pedido ya lo habías hecho el ${d.getDate()}/${d.getMonth() + 1}: es el mismo, no hace falta pagarlo dos veces.`;
   }
-  if (previo && previo.firma !== firma) {
+  // Ninguna foto en común con el pedido anterior = es OTRO pedido, no un cambio (19/12/2026: un cliente pagó 4 fotos, a los
+  // 15 minutos pidió 2 distintas y el segundo pedido pisaba al primero).
+  const otroPedido = !!previo && !numerosDe(previo.firma).some(n => sel.has(n));
+  if (otroPedido) {
+    pedidoId = '';
+    aviso = 'Tu pedido anterior sigue en pie: estas fotos van como un pedido nuevo, aparte. Si querías cambiar el anterior, avisanos por WhatsApp.';
+  } else if (previo && previo.firma !== firma) {
     // Otras fotos que la vez anterior: se intenta cambiar ese mismo pedido (hasta 2 intentos: es idempotente).
     const boton = $('enviar'), textoBoton = boton.textContent;
     boton.disabled = true; boton.textContent = 'Actualizando tu pedido…';
