@@ -367,10 +367,17 @@ function identificarClarity() {
     .portada-como-comprar { grid-column: 1 / -1; width: 100%; max-width: 1120px; margin: 34px auto 12px; padding: 0 16px; }
     .portada-como-comprar h2 { margin: 0 0 14px; font: 400 28px/1 'Anton','Bebas Neue',sans-serif; color: #111111; text-transform: uppercase; letter-spacing: .02em; }
     .comprar-pasos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-    .comprar-paso { min-width: 0; padding: 14px; background: #F1EFE4; border: 2px solid #111111; border-radius: 16px; color: #111111; }
+    .comprar-paso { position: relative; min-width: 0; padding: 14px; background: #F1EFE4; border: 2px solid #111111; border-radius: 16px; color: #111111; }
     .comprar-paso img { display: block; width: min(100%,150px); height: auto; margin: 0 auto 10px; }
     .comprar-paso h3 { margin: 0 0 4px; font: 400 20px/1.1 'Anton','Bebas Neue',sans-serif; text-transform: uppercase; letter-spacing: .02em; }
     .comprar-paso p { margin: 0; font-size: 14px; line-height: 1.35; }
+    /* Pasos 1 y 2: mucha gente los tocaba y no pasaba nada (Clarity, 20/12/2026).
+       El ::after estira el botón del título a toda la tarjeta. */
+    .comprar-ir { all: unset; cursor: pointer; }
+    .comprar-ir::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+    .comprar-ir:focus-visible::after { outline: 3px solid #111; outline-offset: 3px; }
+    .comprar-cta { display: inline-block; margin-top: 10px; padding: 7px 13px; background: #FFE81A; border: 2px solid #111;
+        border-radius: 20px; font-size: 14px; font-weight: bold; }
     @media (min-width: 760px) { .comprar-pasos { grid-template-columns: repeat(4,minmax(0,1fr)); } }
     .faq-item { background: #fff; border: 2px solid #111; border-radius: 12px; margin: 0 0 8px; padding: 0 14px; }
     .faq-item summary { cursor: pointer; padding: 12px 0; font-weight: bold; font-size: 15px; line-height: 1.35; list-style: none; position: relative; padding-right: 26px; }
@@ -1787,11 +1794,12 @@ function identificarClarity() {
     <div class="comprar-pasos">
         <article class="comprar-paso">
             <img src="assets/ilustraciones/comprar-buscar.svg" width="200" height="160" loading="lazy" alt="Lupa buscando un evento en una grilla de fotos">
-            <h3>1. Buscá tu evento</h3><p>Encontralo por la fecha, el lugar o el nombre.</p>
+            <h3><button type="button" class="comprar-ir" onclick="abrirEventos()">1. Buscá tu evento</button></h3><p>Encontralo por la fecha, el lugar o el nombre.</p>
+            <span class="comprar-cta" aria-hidden="true">Ver eventos ›</span>
         </article>
         <article class="comprar-paso">
             <img src="assets/ilustraciones/comprar-elegir.svg" width="200" height="160" loading="lazy" alt="Foto seleccionada con una marca de verificación">
-            <h3>2. Elegí tus fotos</h3><p>Tocá las que más te gusten para sumarlas al pedido.</p>
+            <h3><button type="button" class="comprar-ir" onclick="abrirEventos()">2. Elegí tus fotos</button></h3><p>Tocá las que más te gusten para sumarlas al pedido.</p>
         </article>
         <article class="comprar-paso">
             <img src="assets/ilustraciones/comprar-whatsapp.svg" width="200" height="160" loading="lazy" alt="Celular con un mensaje de WhatsApp">
