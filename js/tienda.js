@@ -7264,7 +7264,9 @@ async function enviarPedido() {
        cuenta facturación; con cualquier otro el importe queda como un dato
        suelto. Y el número de pedido va como transaction_id, que es lo que usa
        GA4 para no contar dos veces la misma venta si el cliente recarga.
-       Si el backend falló no hay número, y el evento sale sin él. */
+       Si el pedido no se guardó no hay número: sale como "pedido_fallido" (que
+       no suma facturación ni va a Meta), para no contar como venta un pedido que
+       no está en la hoja, ni dos veces el que falla y después entra. */
     if (numero) medicionPedido.transaction_id = numero;
     /* La lista de productos en el formato que espera GA4: sin esto la
        facturación llega entera pero no se puede abrir por producto.
@@ -7283,7 +7285,7 @@ async function enviarPedido() {
         if (it.variante) linea.item_variant = it.variante;
         return linea;
     });
-    medir("purchase", medicionPedido);
+    medir(numero ? "purchase" : "pedido_fallido", medicionPedido);
 
     mostrarResultadoPedido(numero, carpeta, wa, estado, sinImagenes);
 }
