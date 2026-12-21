@@ -76,6 +76,12 @@ header p{font-size:13px;margin-top:2px}
 #visor.on{display:flex}
 #visor img{max-width:100%;max-height:62vh;image-rendering:auto;touch-action:pan-y pinch-zoom}
 #visor.ampliada img{touch-action:auto}
+/* Con algo elegido, la foto grande tapa el pie de la página: lleva su propia barra para seguir con el pedido. */
+#vpie{position:absolute;left:0;right:0;bottom:0;background:var(--ng);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;border-top:1px solid #444}
+#vpie span{flex:1;font-size:15px}#vpie b{color:var(--am)}#vpie small{display:block;font-size:13px;color:#ccc}
+#vpie button{background:#25D366;color:#000;border:0;border-radius:10px;padding:12px 16px;font-weight:800;font-size:15px}
+#visor.con-pie{padding-bottom:72px}
+#visor.con-pie img{max-height:min(62vh,calc(100vh - 340px));max-height:min(62vh,calc(100dvh - 340px))}
 #visor .t{color:#fff;margin:10px;font-size:15px}
 #visor .bt{display:flex;gap:10px;margin-top:6px}
 #visor .bt button{border:0;border-radius:10px;padding:12px 18px;font-weight:800;font-size:16px;background:#fff}
@@ -216,6 +222,7 @@ body.viendo-evento header h1{display:none}
     <span id="vaviso" hidden></span>
   </div>
   <button class="nav s" id="sig">›</button>
+  <div id="vpie" hidden><span id="vcuenta"></span><button type="button" id="vver">Ver mi pedido</button></div>
 </div>
 
 <div id="quitar"><form id="quitarForm" novalidate>
@@ -555,7 +562,7 @@ function recibirCompartidas() {
   let nuevas = 0;
   recibidas.forEach((p, n) => { if (!sel.has(n)) nuevas++; sel.set(n, p); });
   guardar();
-  soloSel = true; $('soloSel').classList.add('on');
+  ponerSoloSel(true);
   $('recibidas').textContent = `Te compartieron ${plural(recibidas.size, 'foto')}` +
     (nuevas < recibidas.size ? ` (${recibidas.size - nuevas} ya las tenías elegidas)` : '') +
     '. Podés cambiarlas, sumar otras o pedirlas así.' +
@@ -585,6 +592,21 @@ function pintar() {
       <img loading="lazy" src="${fotoUrl(f)}" width="${f.w}" height="${f.h}" alt="Foto ${numero(f.n)} del evento">
       <span class="num">${numero(f.n)}</span><span class="ck" data-ck="1">✓</span>
       ${sel.has(f.n) ? `<span class="ped">${describir(sel.get(f.n))}</span>` : ''}</div>`).join('');
+  refrescarCuenta();
+}
+
+/* Pone al día las marcas de la grilla sin volver a armarla (21/12/2026): rehacer 280 fotos en cada toque parpadea en un
+   celular lento. En «Mis elegidas» sí se arma de nuevo, porque ahí cambia qué fotos se ven. */
+function marcarElegidas() {
+  if (soloSel) return pintar();
+  $('grilla').querySelectorAll('.f').forEach(d => {
+    const p = sel.get(lista[+d.dataset.i].n);
+    d.classList.toggle('sel', !!p);
+    let t = d.querySelector('.ped');
+    if (!p) { if (t) t.remove(); return; }
+    if (!t) { t = document.createElement('span'); t.className = 'ped'; d.appendChild(t); }
+    t.textContent = describir(p);
+  });
   refrescarCuenta();
 }
 
@@ -628,7 +650,7 @@ $('grilla').addEventListener('click', e => {
   }
   const f = e.target.closest('.f'); if (!f) return;
   const i = +f.dataset.i;
-  if (e.target.dataset.ck) { alternar(lista[i].n); pintar(); return; }
+  if (e.target.dataset.ck) { alternar(lista[i].n); marcarElegidas(); return; }
   abrir(i);
 });
 $('grilla').addEventListener('change', e => {
@@ -638,12 +660,15 @@ $('grilla').addEventListener('change', e => {
   pintar();
 });
 const plural = (n, palabra) => `${n} ${palabra}${n > 1 ? 's' : ''}`;
-function refrescarCuenta() {
+function contarPedido() {
   // Solo las que se ven: una elegida que después se ocultó o se quitó no va en el pedido y no tiene que sumar.
   const pedidos = fotos.filter(f => sel.has(f.n)).map(f => sel.get(f.n));
   const imp = pedidos.filter(p => p.impresa).length, dig = pedidos.filter(p => p.digital).length;
-  const total = plata(imp * PRECIO_FOTO + dig * PRECIO_DIGITAL);
-  const hay = pedidos.length > 0;
+  return { n: pedidos.length, imp, dig, total: plata(imp * PRECIO_FOTO + dig * PRECIO_DIGITAL) };
+}
+function refrescarCuenta() {
+  const { n, imp, dig, total } = contarPedido();
+  const hay = n > 0;
   const partes = [imp && plural(imp, 'impresa'), dig && plural(dig, 'digital').replace('digitals', 'digitales')].filter(Boolean);
   $('cuenta').innerHTML = hay ? `<small>${partes.join(' · ')}</small>Total <b>${total}</b>` : 'Elegí tus fotos';
   $('enviar').disabled = !hay;
@@ -678,12 +703,26 @@ function abrir(i) {
     // La grupal ya lo dice el cartel de arriba.
     $('vaviso').hidden = !p.digital || grupal; $('vaviso').textContent = AVISO_GRUPALES;
   }
+  const c = contarPedido();
+  $('vpie').hidden = !c.n;
+  $('visor').classList.toggle('con-pie', c.n > 0);
+  if (c.n) $('vcuenta').innerHTML = `<small>${plural(c.n, 'foto')} elegida${c.n > 1 ? 's' : ''}</small>Total <b>${c.total}</b>`;
   $('visor').classList.add('on');
 }
+$('vver').onclick = () => {
+  medir('ver_mi_pedido', { evento_id: evento, fotos_elegidas: contarPedido().n });
+  if (!soloSel) { yTodas = scrollY; ponerSoloSel(true); }
+  $('ir').value = '';
+  cerrar();
+  // Cerrar la foto vuelve un paso en el historial y el navegador repone el scroll de antes: se sube después de eso.
+  const arriba = () => requestAnimationFrame(() => scrollTo(0, Math.max(0, $('resumen').offsetTop - document.querySelector('header').offsetHeight - 8)));
+  window.addEventListener('popstate', arriba, { once: true });
+  arriba();
+};
 $('vimp').onchange = e => { cambiarPedido(lista[actual].n, 'impresa', e.target.checked); abrir(actual); };
 $('vdig').onchange = e => { cambiarPedido(lista[actual].n, 'digital', e.target.checked); abrir(actual); };
 $('vmed').onchange = e => { cambiarPedido(lista[actual].n, 'medida', e.target.value); abrir(actual); };
-function cerrar() { $('visor').classList.remove('on'); pintar(); }
+function cerrar() { $('visor').classList.remove('on'); marcarElegidas(); }
 $('cerrar').onclick = cerrar;
 $('ant').onclick = () => abrir(actual - 1);
 $('sig').onclick = () => abrir(actual + 1);
@@ -703,7 +742,18 @@ $('visor').addEventListener('touchend', e => {
 });
 
 $('ir').addEventListener('input', pintar);
-$('soloSel').onclick = () => { soloSel = !soloSel; $('soloSel').classList.toggle('on', soloSel); pintar(); };
+let yTodas = 0;   // dónde estaba en la grilla, para volver ahí desde «Mis elegidas»
+function ponerSoloSel(si) {
+  soloSel = si;
+  $('soloSel').classList.toggle('on', si);
+  $('soloSel').textContent = si ? '← Todas' : 'Mis elegidas';
+}
+$('soloSel').onclick = () => {
+  if (!soloSel) yTodas = scrollY;
+  ponerSoloSel(!soloSel);
+  pintar();
+  scrollTo(0, soloSel ? 0 : yTodas);
+};
 // Mismo dato que guarda la tienda (mismo sitio).
 function clienteGuardado() {
   try { return JSON.parse(localStorage.getItem('ftf_cliente_v1') || '{}') || {}; } catch (e) { return {}; }
