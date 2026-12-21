@@ -4357,7 +4357,11 @@ async function agregarFotoAlCarrito() {
         if (extra) partes.push(extra + " extra");
         if (retoque) partes.push("retoque digital");
         const snap = snapshotCollage();
-        if (snap) { fotosItem.unshift({ name: "diseño-collage.jpg", url: snap }); partes.push("con diseño propio"); }
+        if (snap) {
+            fotosItem.unshift({ name: "diseño-collage.jpg", url: snap }); partes.push("con diseño propio");
+            const fuera = estadoFotosCollage().faltan.length;
+            if (fuera) partes.push("⚠️ " + fuera + " foto(s) no están en el diseño");
+        }
         const nTxt = adjuntosSim.filter(f => f.texto).length;
         const mods = [{ id: "armado_collage", nombre: "Armado de collage", cantidad: 1, valor_unit: COSTO_COLLAGE, monto: COSTO_COLLAGE }];
         if (extra) mods.push({ id: "foto_extra_collage", nombre: "Foto extra", cantidad: extra, valor_unit: COSTO_FOTO_EXTRA, monto: extra * COSTO_FOTO_EXTRA });
@@ -4502,8 +4506,10 @@ function actualizarLienzoCollage() {
                h: parseFloat(document.getElementById("esp-alto").value) || 30 };
     } else cm = medidasCm(selFoto.nombre);
     document.getElementById("lienzo-collage").style.aspectRatio = cm.w + " / " + cm.h;
+    seguirTamLienzo("lienzo-collage");
 }
 
+let turnoPlantilla = 0;   // dos plantillas seguidas: solo dibuja la última (si no, se duplicaban las fotos)
 function aplicarPlantilla(n, botonEl) {
     if (!adjuntosSim.length) { alert("Primero adjuntá tus fotos (paso 4) y después elegí la plantilla."); return; }
     plantillaCol = n; colSel = null;
@@ -4516,11 +4522,15 @@ function aplicarPlantilla(n, botonEl) {
     document.getElementById("sliders-collage").classList.remove("oculto");
     actualizarLienzoCollage();
     lienzo.innerHTML = "";
+    const turno = ++turnoPlantilla;
     requestAnimationFrame(() => {
+        if (turno !== turnoPlantilla) return;
+        seguirTamLienzo("lienzo-collage");
         const rc = lienzo.getBoundingClientRect();
         PLANTILLAS_COLLAGE[n].forEach((r, i) => {
             const img = document.createElement("img");
-            img.src = adjuntosSim[i % adjuntosSim.length].url;
+            const adj = adjuntosSim[i % adjuntosSim.length];
+            img.src = adj.url; img._adj = adj;   // de qué adjunto salió (ver estadoFotosCollage)
             img.className = "foto-collage";
             img.style.left = (r[0]*rc.width) + "px"; img.style.top = (r[1]*rc.height) + "px";
             img.style.width = (r[2]*rc.width) + "px"; img.style.height = (r[3]*rc.height) + "px";
@@ -4562,14 +4572,93 @@ function terminarCambioCol(otra) {
     if (b) { b.classList.remove("activo"); b.innerText = "🔀 Cambiar de lugar"; }
     if (!a || !otra || a === otra || !a.isConnected || !otra.dataset.celda) return;
     [a.src, otra.src] = [otra.src, a.src];
+    [a._adj, otra._adj] = [otra._adj, a._adj];
     const ao = a.dataset.orig || "", oo = otra.dataset.orig || "";
     if (oo) a.dataset.orig = oo; else delete a.dataset.orig;
     if (ao) otra.dataset.orig = ao; else delete otra.dataset.orig;
     [a, otra].forEach(el => { el.dataset.posx = 50; el.dataset.posy = 50; el.style.objectPosition = "50% 50%"; });
 }
 
+/* ── Fotos adjuntas que no están en el diseño (21/12/2026) ──
+   Las plantillas llegan a 6 fotos y, si el cliente ya movió algo, las que suma
+   después no entran solas: se cobraban como extra y faltaban en el diseño sin
+   que nadie avisara. Al revés, con menos fotos que lugares se repiten. */
+function estadoFotosCollage() {
+    const lienzo = document.getElementById("lienzo-collage");
+    const usadas = [...lienzo.querySelectorAll(".foto-collage")].map(el => el._adj).filter(Boolean);
+    if (lienzo.classList.contains("oculto") || !lienzo.querySelector(".foto-collage")) return { faltan: [], repetidas: 0 };
+    return { faltan: adjuntosSim.filter(f => !usadas.includes(f)), repetidas: usadas.length - new Set(usadas).size };
+}
+function pintarAvisoCollage() {
+    const cont = document.getElementById("aviso-collage"), e = estadoFotosCollage(), n = e.faltan.length;
+    cont.classList.toggle("oculto", !n && !e.repetidas);
+    document.getElementById("btn-sumar-col").classList.toggle("oculto", !n);
+    document.getElementById("txt-aviso-collage").innerText = n
+        ? "⚠️ " + (n === 1 ? "1 de tus fotos no está" : n + " de tus fotos no están") + " en el diseño."
+        : "ℹ️ La plantilla tiene más lugares que fotos: hay fotos repetidas. Sumá más fotos o elegí una plantilla más chica.";
+}
+function sumarFaltantesCol() {
+    const lienzo = document.getElementById("lienzo-collage"), W = lienzo.clientWidth, H = lienzo.clientHeight;
+    estadoFotosCollage().faltan.forEach((f, i) => {
+        const img = document.createElement("img"), w = W * 0.32, paso = (i % 6) * W * 0.05;
+        img.src = f.url; img._adj = f; img.className = "foto-collage";
+        img.style.width = w + "px"; img.style.height = w + "px";
+        img.style.left = W * 0.2 + paso + "px"; img.style.top = H * 0.3 + paso + "px";
+        img.style.zIndex = ++zTop;
+        img.dataset.posx = 50; img.dataset.posy = 50;
+        arrastrableCol(img); lienzo.appendChild(img); seleccionarCol(img);
+    });
+    colTocado = true;
+}
+/* La foto que se quita de los adjuntos se va también del diseño. */
+function quitarDelCollage(f) {
+    const lienzo = document.getElementById("lienzo-collage");
+    lienzo.querySelectorAll(".foto-collage").forEach(el => {
+        if (el._adj !== f) return;
+        if (colSel === el) colSel = null;
+        el.remove();
+    });
+    if (!adjuntosSim.length) reiniciarCollage();
+    else if (!colTocado && adjuntosSim.length > 1) { plantillaCol = 0; autoPlantillaCollage(); }
+}
+new MutationObserver(pintarAvisoCollage).observe(document.getElementById("lienzo-collage"),
+    { childList: true, attributes: true, attributeFilter: ["class"] });
+
+/* El lienzo de la taza y el del collage cambian de tamaño con el diseño ya
+   armado (otra medida, girar el celular, achicar la ventana) y las fotos están
+   ubicadas en píxeles: sin esto quedaban corridas, y así llegaban al pedido.
+   El almanaque hace lo mismo por su cuenta (revisarTamCal). */
+const TAM_LIENZO = {};
+function seguirTamLienzo(id) {
+    const L = document.getElementById(id), w = L.clientWidth, h = L.clientHeight, t = TAM_LIENZO[id];
+    if (!w || !h) return;
+    TAM_LIENZO[id] = { w, h };
+    if (!t || (t.w === w && t.h === h)) return;
+    const kx = w / t.w, ky = h / t.h, k = Math.min(kx, ky);
+    L.querySelectorAll(".foto-taza, .texto-taza, .foto-collage").forEach(el => {
+        const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, w0 = el.offsetWidth, h0 = el.offsetHeight;
+        if (el.dataset.celda) {   // los cuadros de la plantilla se estiran con la hoja
+            el.style.left = x * kx + "px"; el.style.top = y * ky + "px";
+            el.style.width = w0 * kx + "px"; el.style.height = h0 * ky + "px";
+            return;
+        }
+        /* El resto no se deforma: mantiene su centro. El fondo sigue cubriendo la hoja. */
+        const f = el.classList.contains("es-fondo") ? Math.max(kx, ky) : k;
+        if (el.classList.contains("texto-taza")) el.style.fontSize = (parseFloat(el.style.fontSize) || 24) * f + "px";
+        else {
+            el.style.width = w0 * f + "px";
+            if (el.style.height) el.style.height = h0 * f + "px";
+        }
+        el.style.left = (x + w0 / 2) * kx - w0 * f / 2 + "px";
+        el.style.top = (y + h0 / 2) * ky - h0 * f / 2 + "px";
+    });
+}
+["lienzo-taza", "lienzo-collage"].forEach(id => {
+    if (window.ResizeObserver) new ResizeObserver(() => seguirTamLienzo(id)).observe(document.getElementById(id));
+});
+
 function reiniciarCollage() {
-    plantillaCol = 0; colSel = null; colTocado = false; colCambio = null;
+    turnoPlantilla++; plantillaCol = 0; colSel = null; colTocado = false; colCambio = null;
     const lienzo = document.getElementById("lienzo-collage");
     lienzo.innerHTML = ""; lienzo.classList.add("oculto");
     document.getElementById("tools-collage").classList.add("oculto");
@@ -5059,10 +5148,11 @@ async function subirFotosTaza(ev) {
     if (!files.length) return;
     /* Mismo contador que los otros adjuntos: agregarTazaAlCarrito no puede
        llevarse el diseño mientras todavía se están preparando las fotos. */
+    const fallidas = [];
     adjuntosEnProceso++;
     try {
         for (let k = 0; k < files.length; k++) {
-            const f = await comprimirFoto(files[k], MAX_LADO_TAZA);
+            const f = await fotoParaDiseno(files[k], fallidas);
             if (!f) continue;
             const img = document.createElement("img");
             img.src = f.url; img.className = "foto-taza";
@@ -5088,6 +5178,7 @@ async function subirFotosTaza(ev) {
     } finally {
         adjuntosEnProceso--;
     }
+    avisarFotosFallidas(fallidas);
 }
 async function subirFondoTaza(ev) {
     const file = ev.target.files[0]; ev.target.value = ""; if (!file) return;
@@ -5247,6 +5338,57 @@ function seguirCajaSel(cfg) {
     lienzo.addEventListener("load", () => cajaSel(cfg), true);
 }
 [CAJA_TAZA, CAJA_COL].forEach(seguirCajaSel);
+/* TECLADO en los tres diseñadores (21/12/2026). Solo con el foco en el lienzo
+   (Tab o un clic en el diseño), así las flechas siguen bajando la página en el
+   resto. Flechas mueven (Shift, de a 10), + y - cambian el tamaño, R gira 90°,
+   Enter pasa al siguiente y Supr borra. */
+function tecladoDiseno(cfg, clases, elegir, borrar) {
+    const L = document.getElementById(cfg.lienzo);
+    L.tabIndex = 0;
+    L.setAttribute("role", "group");
+    L.setAttribute("aria-label", "Diseño. Enter elige, flechas mueven, más y menos cambian el tamaño, R gira, Suprimir borra.");
+    L.addEventListener("pointerdown", () => L.focus({ preventScroll: true }), true);
+    L.addEventListener("keydown", e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const el = cfg.sel(), k = e.key;
+        if (k === "Enter") {
+            const todos = [...L.querySelectorAll(clases)];
+            if (todos.length) elegir(todos[(todos.indexOf(el) + 1) % todos.length]);
+            e.preventDefault(); return;
+        }
+        if (!el || !el.isConnected) return;
+        const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+        const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+        const w = el.offsetWidth, h = el.offsetHeight;
+        if (dir) {
+            const paso = e.shiftKey ? 10 : 1;
+            el.style.left = limitar(x + dir[0] * paso, -w / 2, L.clientWidth - w / 2) + "px";
+            el.style.top = limitar(y + dir[1] * paso, -h / 2, L.clientHeight - h / 2) + "px";
+        } else if (k === "+" || k === "-") {
+            const f = k === "+" ? 1.05 : 1 / 1.05;
+            if (el.matches(".texto-taza, .texto-cal")) el.style.fontSize = limitar((parseFloat(el.style.fontSize) || 24) * f, 8, 260) + "px";
+            else {
+                const nw = limitar(w * f, 30, L.clientWidth * 2.5);
+                el.style.width = nw + "px";
+                if (cfg.conAlto) el.style.height = h * nw / w + "px";
+            }
+            el.style.left = x + (w - el.offsetWidth) / 2 + "px";
+            el.style.top = y + (h - el.offsetHeight) / 2 + "px";
+        } else if (k === "r" || k === "R") {
+            let r = (parseFloat(el.dataset.rot) || 0) + 90;
+            if (r > 180) r -= 360;
+            el.dataset.rot = r; aplicarRot(el);
+            document.getElementById(cfg.sliderRot).value = r;
+        } else if (k === "Delete" || k === "Backspace") {
+            borrar();
+        } else return;
+        e.preventDefault();
+        if (cfg === CAJA_COL) colTocado = true;
+        if ((dir || k === "+" || k === "-") && cfg.sel()) cfg.trasTam(el);
+    });
+}
+tecladoDiseno(CAJA_TAZA, ".foto-taza, .texto-taza", el => seleccionarFotoTaza(el), () => borrarFotoSel());
+tecladoDiseno(CAJA_COL, ".foto-collage", el => seleccionarCol(el), () => borrarCol());
 function redimensionarSel(val) {
     if (!fotoTazaSel) return;
     if (fotoTazaSel.classList.contains("texto-taza")) fotoTazaSel.style.fontSize = val + "px";
@@ -5260,6 +5402,12 @@ function rotar90() {
     if (r > 180) r -= 360;
     fotoTazaSel.dataset.rot = r; aplicarRot(fotoTazaSel);
     document.getElementById("slider-rot").value = r;
+}
+function centrarSelTaza() {
+    const el = fotoTazaSel; if (!el) { alert("Tocá primero lo que querés centrar."); return; }
+    const L = document.getElementById("lienzo-taza");
+    el.style.left = (L.clientWidth - el.offsetWidth) / 2 + "px";
+    el.style.top = (L.clientHeight - el.offsetHeight) / 2 + "px";
 }
 function traerAlFrente() { if (fotoTazaSel) fotoTazaSel.style.zIndex = ++zTop; }
 function mandarAlFondo() { if (fotoTazaSel) fotoTazaSel.style.zIndex = --zBottom; }
@@ -5767,10 +5915,11 @@ async function subirFotosCal(ev) {
     const lugar = MAX_FOTOS_CAL - fotosCal().length;
     if (lugar <= 0) { alert("El almanaque lleva hasta " + MAX_FOTOS_CAL + " fotos. Borrá alguna para poner otra."); return; }
     if (files.length > lugar) alert("El almanaque lleva hasta " + MAX_FOTOS_CAL + " fotos: se agregan las primeras " + lugar + ".");
+    const fallidas = [];
     adjuntosEnProceso++;
     try {
         for (const file of files.slice(0, lugar)) {
-            const f = await comprimirFoto(file, MAX_LADO_TAZA);
+            const f = await fotoParaDiseno(file, fallidas);
             if (!f) continue;
             nuevaFotoCal(f.url);
             if (!cal.tocado) acomodarFotosCal();
@@ -5778,6 +5927,7 @@ async function subirFotosCal(ev) {
     } finally {
         adjuntosEnProceso--;
     }
+    avisarFotosFallidas(fallidas);
 }
 async function subirFondoCal(ev) {
     const file = ev.target.files[0]; ev.target.value = ""; if (!file) return;
@@ -6027,6 +6177,7 @@ async function agregarCalAlCarrito() {
     if (!L) return;
     seguirTamanoCal();
     seguirCajaSel(CAJA_CAL);
+    tecladoDiseno(CAJA_CAL, ".foto-cal, .texto-cal", el => seleccionarCal(el), () => borrarSelCal());
     /* Tocar la hoja (no una foto) suelta lo elegido: así se ve limpio. */
     L.addEventListener("pointerdown", e => { if (e.target === L) seleccionarCal(null); });
 })();
@@ -6855,6 +7006,20 @@ async function ajustarFotosAlTope(fotos, disponible, contId, tipo) {
 /* Preparar 10 fotos lleva unos segundos: si el cliente toca "Agregar al carrito"
    mientras tanto, el ítem se guardaría sin ellas. Este contador lo evita. */
 let adjuntosEnProceso = 0;
+/* Fotos que no se pudieron leer: antes se salteaban sin decir nada. */
+function avisarFotosFallidas(nombres) {
+    if (!nombres.length) return;
+    alert((nombres.length === 1 ? "No pudimos abrir esta foto y no se agregó:" : "No pudimos abrir estas fotos y no se agregaron:") +
+          "\n\n" + nombres.join("\n") + "\n\nProbá con otra copia en JPG o mandánosla por WhatsApp.");
+}
+/* Para los diseñadores: además de leerse, el navegador tiene que poder
+   dibujarla (un HEIC en la compu se lee pero sale vacío en el diseño). */
+async function fotoParaDiseno(file, fallidas) {
+    const f = await comprimirFoto(file, MAX_LADO_TAZA);
+    if (f && f.lado) return f;
+    fallidas.push(file.name);
+    return null;
+}
 function adjuntosPendientes() {
     if (adjuntosEnProceso > 0) {
         alert("Esperá un momento: todavía estamos preparando tus fotos.");
@@ -6871,7 +7036,7 @@ function adjuntarSim(ev) {
         adjuntosSim.forEach(f => { if (f.retoque === undefined) f.retoque = todas; });
         sincronizarChkRetoque();
         renderThumbs("thumbs-sim", adjuntosSim, "sim");
-        recalcularSim(); autoPlantillaCollage();
+        recalcularSim(); autoPlantillaCollage(); pintarAvisoCollage();
     });
 }
 /* ── Retoque por foto (26/11/2026) ──
@@ -6938,17 +7103,19 @@ async function leerAdjuntos(ev, destino, contId, tipo, onDone, maxFotos) {
     if (cont) cont.innerHTML = '<div class="nota-info" style="flex-basis:100%;">⏳ Preparando ' +
                                aProcesar.length + ' foto(s)…</div>';
     /* De a una: procesar 10 fotos grandes en paralelo satura la memoria del celular. */
+    const fallidas = [];
     adjuntosEnProceso++;
     try {
         for (const file of aProcesar) {
             const f = await comprimirFoto(file);
-            if (f) destino.push(f);
+            if (f) destino.push(f); else fallidas.push(file.name);
         }
     } finally {
         adjuntosEnProceso--;
     }
     renderThumbs(contId, destino, tipo);
     if (onDone) onDone();
+    avisarFotosFallidas(fallidas);
 }
 function renderThumbs(contId, arr, tipo) {
     let out = arr.map((f, i) =>
@@ -7033,7 +7200,11 @@ function textoFotoQuitar() {
 }
 function cerrarModalTexto() { document.getElementById("modal-texto").classList.add("oculto"); textoFotoIdx = null; }
 function quitarAdjunto(tipo, i) {
-    if (tipo === "sim")  { adjuntosSim.splice(i, 1);  sincronizarChkRetoque(); renderThumbs("thumbs-sim", adjuntosSim, "sim"); recalcularSim(); }
+    if (tipo === "sim")  {
+        const [f] = adjuntosSim.splice(i, 1);
+        sincronizarChkRetoque(); renderThumbs("thumbs-sim", adjuntosSim, "sim"); recalcularSim();
+        if (!simEsRevelado()) { quitarDelCollage(f); pintarAvisoCollage(); }
+    }
     if (tipo === "souv") { adjuntosSouv.splice(i, 1); renderThumbs("thumbs-souv", adjuntosSouv, "souv"); }
     if (tipo === "ficha") { adjuntosFicha.splice(i, 1); renderThumbs("thumbs-ficha", adjuntosFicha, "ficha"); recalcularFicha(); }
     if (tipo === "promo") { adjuntosPromo.splice(i, 1); renderThumbs("thumbs-promo", adjuntosPromo, "promo"); actualizarPromo(); }

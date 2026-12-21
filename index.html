@@ -977,6 +977,9 @@ function identificarClarity() {
     .caja-sel .manija.tam { top: 100%; left: 100%; cursor: nwse-resize; }
     /* Con mouse, tamaño y giro se hacen con las manijas: las barras sobran. */
     @media (hover: hover) and (pointer: fine) { .solo-tactil { display: none !important; } }
+    .ayuda-teclado { display: none; margin: 4px 0 8px; font-size: 12px; color: #64748b; }
+    @media (hover: hover) and (pointer: fine) { .ayuda-teclado { display: block; } }
+    #lienzo-taza:focus-visible, #lienzo-collage:focus-visible, #lienzo-cal:focus-visible { outline: 3px solid #1a1a00; outline-offset: 2px; }
     /* Vista de la taza armada. touch-action: pan-y deja bajar por la página
        con el dedo sobre la taza; girarla es arrastrar de costado. */
     .taza3d { margin: 4px 0 12px; text-align: center; }
@@ -2534,6 +2537,8 @@ function identificarClarity() {
         <div class="nota-info">🧩 Al adjuntar tus fotos el collage se arma solo. Podés elegir otra plantilla, arrastrar cada foto para encuadrarla o cambiarlas de lugar. Es una referencia: el armado final lo hacemos nosotros.</div>
         <div id="plantillas-collage" class="plantillas"></div>
         <div id="lienzo-collage" class="lienzo-collage oculto"></div>
+        <div id="aviso-collage" class="nota-info oculto" role="status"><span id="txt-aviso-collage"></span>
+            <button type="button" class="btn-tool" id="btn-sumar-col" onclick="sumarFaltantesCol()">➕ Sumarlas al diseño</button></div>
         <div id="tools-collage" class="herramientas oculto">
             <label class="btn-tool">🖼 Fondo<input type="file" accept="image/*" style="display:none" onchange="subirFondoCollage(event)"></label>
             <button type="button" class="btn-tool" onclick="abrirStickers('collage')">⭐ Stickers/Emojis</button>
@@ -2545,6 +2550,7 @@ function identificarClarity() {
             <button class="btn-tool peligro" onclick="borrarCol()">🗑 Quitar del diseño</button>
         </div>
         <div id="sliders-collage" class="oculto">
+            <p class="ayuda-teclado">⌨️ Con un clic en el diseño: flechas mueven, + y − cambian el tamaño, R gira y Supr borra.</p>
             <div class="slider-fila solo-tactil">
                 <span style="font-size:13px;color:#475569;font-weight:bold;min-width:52px;">Tamaño</span>
                 <input type="range" id="slider-col" min="10" max="100" value="40" oninput="resizeCol(this.value)">
@@ -2656,6 +2662,7 @@ function identificarClarity() {
         <label class="btn-tool">🎨 Color<input type="color" style="display:none" value="#ffffff" onchange="colorFondoTaza(event)"></label>
         <button type="button" class="btn-tool" onclick="abrirStickers('taza')">⭐ Stickers y Emojis</button>
         <button class="btn-tool" onclick="recortarSelTaza()">✂ Recortar</button>
+        <button type="button" class="btn-tool" onclick="centrarSelTaza()">🎯 Centrar</button>
         <button class="btn-tool" onclick="duplicarSel()">📄 Duplicar</button>
         <button class="btn-tool" onclick="traerAlFrente()">⬆ Al frente</button>
         <button class="btn-tool" onclick="mandarAlFondo()">⬇ Al fondo</button>
@@ -2676,6 +2683,7 @@ function identificarClarity() {
         <label class="btn-tool" style="padding:4px 8px;" title="Color del borde">🎨<input type="color" id="color-borde" value="#ffffff" style="display:none" oninput="bordeColorSel(this.value)"></label>
     </div>
 
+    <p class="ayuda-teclado">⌨️ Con un clic en el diseño: flechas mueven, + y − cambian el tamaño, R gira y Supr borra.</p>
     <div class="campo" style="margin-top:6px;">
         <label>2. Texto que llevará el diseño (opcional):</label>
         <textarea id="taza-texto" rows="2" placeholder="Ej: Feliz cumple mamá · 2026" oninput="actualizarTextoTaza()"></textarea>
@@ -2750,6 +2758,7 @@ function identificarClarity() {
         <label class="btn-tool" style="padding:4px 8px;" title="Color del borde">🎨<input type="color" id="color-borde-cal" value="#ffffff" style="display:none" oninput="bordeColorSelCal(this.value)"></label>
     </div>
 
+    <p class="ayuda-teclado">⌨️ Con un clic en el diseño: flechas mueven, + y − cambian el tamaño, R gira y Supr borra.</p>
     <p class="instruccion">3. Textos:</p>
     <div class="cal-textos">
         <div class="slider-fila">
@@ -2968,7 +2977,7 @@ function identificarClarity() {
 const PEDIDOS_URL = "https://script.google.com/macros/s/AKfycbxxkTt_esCqor3id4ZTcbav0uB7chR7QBFqwuxLPTmg_6pe6HfcPX4f0r0QBDrI0YkL5Q/exec";
 </script>
 <script defer src="js/origen.js?v=20261220"></script>
-<script defer src="js/tienda.js?v=20261221a"></script>
+<script defer src="js/tienda.js?v=20261221b"></script>
 <!-- pedidos: integración con hoja de cálculo + captura de diseños -->
 
 
