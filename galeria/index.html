@@ -74,7 +74,8 @@ header p{font-size:13px;margin-top:2px}
 #pie button:disabled{opacity:.4}
 #visor{position:fixed;inset:0;background:#000e;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center}
 #visor.on{display:flex}
-#visor img{max-width:100%;max-height:62vh;image-rendering:auto;touch-action:pan-y}
+#visor img{max-width:100%;max-height:62vh;image-rendering:auto;touch-action:pan-y pinch-zoom}
+#visor.ampliada img{touch-action:auto}
 #visor .t{color:#fff;margin:10px;font-size:15px}
 #visor .bt{display:flex;gap:10px;margin-top:6px}
 #visor .bt button{border:0;border-radius:10px;padding:12px 18px;font-weight:800;font-size:16px;background:#fff}
@@ -327,7 +328,11 @@ if (!evento) {
     document.querySelector('.barra').hidden = true; $('pie').hidden = true;
     $('grilla').innerHTML = l.map(e => `<a class="ev" href="compartir/${encodeURIComponent(e.id)}/"><b>${esc(e.titulo)}${e.protegida ? " 🔒" : ""}</b><span>${esc(e.fecha)}</span></a>`).join('');
   });
-} else fetch(dir + 'manifest.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => ocultasDelLocal().then(oc => {
+} else {
+  // Las ocultas tardan 1 a 3 s: se piden a la vez que la lista, y mientras tanto la página lo dice (antes quedaba en blanco).
+  $('grilla').innerHTML = '<p class="vacio" role="status">Cargando las fotos…</p>';
+  const pidiendoOcultas = ocultasDelLocal();
+  fetch(dir + 'manifest.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => pidiendoOcultas.then(oc => {
   ocultasWeb = oc; if (oc.size) d.fotos = d.fotos.filter(f => !oc.has(numero(f.n)));
   return d;
 })).then(d => {
@@ -366,6 +371,7 @@ if (!evento) {
   document.querySelector('.barra').hidden = true; $('pie').hidden = true;
   $('grilla').innerHTML = '<p class="vacio"><a href="./">Ver todos los eventos</a></p>';
 });
+}
 
 function ponerSub() {
   const oc = (datos.ocultas || 0) - fotos.filter(f => f.k).length;
@@ -461,7 +467,7 @@ let hayCompartir = null;
 function ponerDirCompartir() {
   if (location.pathname.includes('/compartir/')) return;
   (hayCompartir || (hayCompartir = fetch('compartir/' + encodeURIComponent(evento) + '/', { method: 'HEAD' }).then(r => r.ok).catch(() => false)))
-    .then(ok => { if (ok) history.replaceState(null, '', dirCompartir()); });
+    .then(ok => { if (ok) history.replaceState(history.state, '', dirCompartir()); });
 }
 
 function setMeta(clave, valor, tipo) {
@@ -486,43 +492,55 @@ function tipoBanner(texto) {
 /* «Mis elegidas» compartidas por link: ?e=<id>&sel=<código>.
    Cada foto va como su posición en el manifiesto (base 36) más una letra:
    a/b/c = impresa en MEDIDAS[0..2], d = solo digital, e/f/g = impresa en MEDIDAS[0..2] + digital.
-   Las fotos se separan con «.». */
+   Después va «-» y la huella del nombre: si se oculta o se quita una foto las posiciones se corren, y sin la huella el
+   link mostraba otras (20/12/2026). Los links viejos, sin huella, siguen andando por posición. Se separan con «.». */
+function huella(n) {
+  let h = 5381;
+  for (const c of n) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+  return (h % 1679616).toString(36).padStart(4, '0');
+}
 function codigoSel() {
   return fotos.map((f, i) => [f, i]).filter(([f]) => sel.has(f.n)).map(([f, i]) => {
     const p = sel.get(f.n), m = Math.max(0, MEDIDAS.indexOf(p.medida));
     const letra = !p.impresa ? 'd' : 'abcefg'[m + (p.digital ? 3 : 0)];
-    return i.toString(36) + letra;
+    return i.toString(36) + letra + '-' + huella(f.n);
   }).join('.');
 }
 function leerSel(codigo) {
   const out = new Map();
+  let faltan = 0;
   String(codigo || '').split('.').forEach(t => {
-    const m = /^([0-9a-z]+)([a-g])$/.exec(t.trim().toLowerCase());
+    const m = /^([0-9a-z]+)([a-g])(?:-([0-9a-z]{4}))?$/.exec(t.trim().toLowerCase());
     if (!m) return;
-    const f = fotos[parseInt(m[1], 36)];
-    if (!f) return;
+    let f = fotos[parseInt(m[1], 36)];
+    if (m[3] && !(f && huella(f.n) === m[3])) f = fotos.find(x => huella(x.n) === m[3]);
+    if (!f) { faltan++; return; }
     const k = 'abcdefg'.indexOf(m[2]);
     const p = k === 3 ? { impresa: false, medida: MEDIDAS[0], digital: true }
       : { impresa: true, medida: MEDIDAS[k > 3 ? k - 4 : k] || MEDIDAS[0], digital: k > 3 };
     out.set(f.n, p);
   });
   sinDigitalEnGrupales(out);
-  return out;
+  return { recibidas: out, faltan };
 }
 function recibirCompartidas() {
   const codigo = new URLSearchParams(location.search).get('sel');
   if (!codigo) return;
-  const recibidas = leerSel(codigo);
+  const { recibidas, faltan } = leerSel(codigo);
   // Se saca el ?sel= para que recargar no vuelva a sumar las mismas.
   history.replaceState(null, '', '?e=' + encodeURIComponent(evento));
-  if (!recibidas.size) return;
+  if (!recibidas.size) {
+    if (faltan) { $('recibidas').textContent = 'Las fotos que te compartieron ya no están publicadas.'; $('recibidas').hidden = false; }
+    return;
+  }
   let nuevas = 0;
   recibidas.forEach((p, n) => { if (!sel.has(n)) nuevas++; sel.set(n, p); });
   guardar();
   soloSel = true; $('soloSel').classList.add('on');
   $('recibidas').textContent = `Te compartieron ${plural(recibidas.size, 'foto')}` +
     (nuevas < recibidas.size ? ` (${recibidas.size - nuevas} ya las tenías elegidas)` : '') +
-    '. Podés cambiarlas, sumar otras o pedirlas así.';
+    '. Podés cambiarlas, sumar otras o pedirlas así.' +
+    (faltan ? ` ${faltan === 1 ? 'Otra ya no está publicada' : 'Otras ' + faltan + ' ya no están publicadas'}.` : '');
   $('recibidas').hidden = false;
 }
 $('compartir').onclick = async () => {
@@ -602,10 +620,11 @@ $('grilla').addEventListener('change', e => {
 });
 const plural = (n, palabra) => `${n} ${palabra}${n > 1 ? 's' : ''}`;
 function refrescarCuenta() {
-  const pedidos = [...sel.values()];
+  // Solo las que se ven: una elegida que después se ocultó o se quitó no va en el pedido y no tiene que sumar.
+  const pedidos = fotos.filter(f => sel.has(f.n)).map(f => sel.get(f.n));
   const imp = pedidos.filter(p => p.impresa).length, dig = pedidos.filter(p => p.digital).length;
   const total = plata(imp * PRECIO_FOTO + dig * PRECIO_DIGITAL);
-  const hay = sel.size > 0;
+  const hay = pedidos.length > 0;
   const partes = [imp && plural(imp, 'impresa'), dig && plural(dig, 'digital').replace('digitals', 'digitales')].filter(Boolean);
   $('cuenta').innerHTML = hay ? `<small>${partes.join(' · ')}</small>Total <b>${total}</b>` : 'Elegí tus fotos';
   $('enviar').disabled = !hay;
@@ -655,7 +674,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') cerrar(); if (e.key === 'ArrowLeft') abrir(actual - 1); if (e.key === 'ArrowRight') abrir(actual + 1);
 });
 let x0 = null;
-$('visor').addEventListener('touchstart', e => x0 = e.touches[0].clientX);
+/* Con dos dedos se agranda la foto: ese gesto, o mover la foto ya agrandada, no pasa a la siguiente (20/12/2026). */
+const ampliada = () => !!window.visualViewport && visualViewport.scale > 1.01;
+if (window.visualViewport) visualViewport.addEventListener('resize', () => $('visor').classList.toggle('ampliada', ampliada()));
+$('visor').addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !ampliada() ? e.touches[0].clientX : null; });
 $('visor').addEventListener('touchend', e => {
   if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
   if (Math.abs(dx) > 50) abrir(actual + (dx < 0 ? 1 : -1));
@@ -832,6 +854,30 @@ function mostrarPago(aNombre, total) {
 }
 $('pagoWa').addEventListener('click', () => medir('clic_whatsapp', { evento_id: evento, origen: 'galeria' }));
 $('pagoCerrar').onclick = () => $('pago').classList.remove('ver');
+
+/* ══ «Atrás» del celular (20/12/2026) ══
+   Con una foto grande o un cartel abierto, «atrás» se iba de la galería. Ahora cierra lo que está abierto: cada capa
+   suma una entrada al historial, y cerrarla con su botón la saca. Mira las clases, así que abrir() y los carteles
+   no saben nada de esto; una capa nueva se agrega en CAPAS (la de más arriba, primero). */
+const CAPAS = [['pago', 'ver'], ['datos', 'ver'], ['quitar', 'ver'], ['visor', 'on']];
+const capasAbiertas = () => CAPAS.filter(([id, c]) => $(id).classList.contains(c));
+let nivelCapas = 0, volviendo = false;
+function sincronizarCapas() {
+  if (volviendo) return;
+  const n = capasAbiertas().length;
+  while (nivelCapas < n) history.pushState({ tfCapa: ++nivelCapas }, '');
+  if (n < nivelCapas) { const d = nivelCapas - n; nivelCapas = n; volviendo = true; history.go(-d); }
+}
+if (history.state && history.state.tfCapa) history.replaceState(null, '');   // recargó con algo abierto
+const mirarCapas = new MutationObserver(sincronizarCapas);
+CAPAS.forEach(([id]) => mirarCapas.observe($(id), { attributes: true, attributeFilter: ['class'] }));
+window.addEventListener('popstate', e => {
+  const propio = volviendo; volviendo = false;
+  nivelCapas = (e.state && e.state.tfCapa) || 0;
+  if (!propio) capasAbiertas().slice(0, Math.max(0, capasAbiertas().length - nivelCapas))
+    .forEach(([id, c]) => id === 'visor' ? cerrar() : $(id).classList.remove(c));
+  sincronizarCapas();
+});
 </script>
 </body>
 </html>
