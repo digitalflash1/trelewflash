@@ -6132,7 +6132,9 @@ function cargarEventos(intento) {
 function prepararEvento(e) {
     e.etiquetas = Array.isArray(e.etiquetas) ? e.etiquetas : [];
     e.fechaTexto = fechaLargaEvento(e.fecha);
-    e.buscar = normalizarTexto([e.titulo, e.lugar, e.etiquetas.join(" "), e.descripcion, e.fechaTexto].join(" "));
+    // «762 Académico» no dice «escuela», y así es como la buscan; a varias también les dicen colegio.
+    const escuela = /^\s*\d{3,4}\s+(acad|enet|epja)|\b(escuela|colegio|epja)\b\D{0,6}\d/i.test(e.titulo) ? "escuela colegio" : "";
+    e.buscar = textoBuscable([e.titulo, escuela, e.lugar, e.etiquetas.join(" "), e.descripcion, e.fechaTexto, fechaCortaEvento(e.fecha)].join(" "));
     return e;
 }
 function fechaLargaEvento(iso) {
@@ -6183,25 +6185,100 @@ const EVENTOS_GALERIA = [{
    galeria/galerias.js lo arma publicar_galerias.py: { id del evento: dirección }.
    Si no carga, siguen abriendo el PDF. */
 function galeriaDeEvento(id) { return (window.GALERIAS_EVENTOS || {})[id] || ""; }
-function galeriasFiltradas() {
-    const palabras = normalizarTexto(filtroEventos.texto).split(/\s+/).filter(Boolean);
+/* ===== BUSCAR UN EVENTO (20/12/2026) =====
+   Antes tenía que coincidir todo tal cual: «fotos escuela 762», «jardín N° 429» o «fotos de egresados» daban cero
+   aunque el evento estuviera. Ahora no cuentan los signos, el «N°» ni las palabras de relleno, y un número se busca
+   entero («escuela 5» no trae la 53); si no hay ninguno, como comienzo («71» mientras escribe 712). */
+const RELLENO_BUSQUEDA = ["foto", "fotos", "fotografia", "fotografias", "de", "del", "la", "las", "el", "los", "en", "y", "a", "al",
+    "mi", "n", "no", "nro", "num", "numero"];
+function textoBuscable(t) { return " " + normalizarTexto(t).replace(/[^a-z0-9]+/g, " ").trim() + " "; }
+function palabrasBuscadas(texto) {
+    return textoBuscable(texto).replace(/ (n|nro|num|numero)(\d)/g, " $2").trim().split(" ").filter(p => p && RELLENO_BUSQUEDA.indexOf(p) === -1);
+}
+const esNumeroBuscado = p => /^\d+$/.test(p);
+function buscarEnEventos(lista, texto) {
+    const palabras = palabrasBuscadas(texto);
+    if (!palabras.length) return lista;
+    for (const forma of [p => " " + p + " ", p => " " + p, p => p]) {
+        const r = lista.filter(e => palabras.every(p => e.buscar.indexOf(esNumeroBuscado(p) ? forma(p) : p) !== -1));
+        if (r.length || !palabras.some(esNumeroBuscado)) return r;
+    }
+    return [];
+}
+/* Cuántas letras hay que cambiar para pasar de una palabra a la otra (hasta «tope»). */
+function distanciaPalabras(a, b, tope) {
+    if (Math.abs(a.length - b.length) > tope) return tope + 1;
+    let fila = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const nueva = [i];
+        for (let j = 1; j <= b.length; j++) {
+            nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        fila = nueva;
+    }
+    return fila[b.length];
+}
+/* Cuando no hay ninguno: los que coinciden en el número, o en palabras casi iguales («briset» por «Brisé»). Un número
+   que no está no se cambia por otro: sería mostrar otra escuela. */
+function eventosParecidos(texto) {
+    const palabras = palabrasBuscadas(texto), numeros = palabras.filter(p => esNumeroBuscado(p) && p.length < 5);
+    const largas = palabras.filter(p => !esNumeroBuscado(p) && p.length > 3);
+    const comunes = ["escuela", "colegio", "jardin", "acto", "academico", "egresados", "turno", "teatro", "trelew", "diciembre", "danza", "danzas", "academia", "instituto"];
+    const propias = largas.filter(p => comunes.indexOf(p) === -1);
+    if (!numeros.length && !propias.length) return [];
+    return todosLosEventos().map(e => {
+        if (!numeros.every(p => e.buscar.indexOf(" " + p + " ") !== -1)) return null;
+        const suyas = e.buscar.trim().split(" ");
+        const puntos = p => e.buscar.indexOf(p) !== -1 ? 2
+            : suyas.some(s => s.length > 3 && distanciaPalabras(p, s, p.length > 7 ? 2 : 1) <= (p.length > 7 ? 2 : 1)) ? 1 : 0;
+        const deLasPropias = propias.reduce((n, p) => n + puntos(p), 0);
+        if (!numeros.length && !deLasPropias) return null;
+        return { e, n: deLasPropias * 10 + largas.reduce((n, p) => n + puntos(p), 0) };
+    }).filter(Boolean).sort((a, b) => b.n - a.n || String(b.e.fecha || "").localeCompare(String(a.e.fecha || "")))
+      .slice(0, 6).map(x => x.e);
+}
+function todosLosEventos() {
+    EVENTOS_GALERIA.forEach(e => { if (!e.buscar) e.buscar = textoBuscable([e.titulo, e.lugar, e.fechaTexto].concat(e.etiquetas).join(" ")); });
+    return EVENTOS_GALERIA.concat(listaEventos || []);
+}
+function eventosFiltrados() {
     const etiqueta = normalizarTexto(filtroEventos.etiqueta);
-    return EVENTOS_GALERIA.filter(e => {
-        const buscar = normalizarTexto([e.titulo, e.lugar, e.fechaTexto].concat(e.etiquetas).join(" "));
-        return (!etiqueta || e.etiquetas.some(t => normalizarTexto(t) === etiqueta)) &&
-            enCategoriaEventos(e, filtroEventos.categoria) &&
-            palabras.every(p => buscar.indexOf(p) !== -1);
-    });
+    return buscarEnEventos(todosLosEventos().filter(e =>
+        (!etiqueta || e.etiquetas.some(t => normalizarTexto(t) === etiqueta)) &&
+        enCategoriaEventos(e, filtroEventos.categoria)), filtroEventos.texto);
 }
 
-function eventosFiltrados() {
-    if (!listaEventos) return [];
-    const palabras = normalizarTexto(filtroEventos.texto).split(/\s+/).filter(Boolean);
-    const etiqueta = normalizarTexto(filtroEventos.etiqueta);
-    return listaEventos.filter(e =>
-        (!etiqueta || e.etiquetas.some(t => normalizarTexto(t) === etiqueta)) &&
-        enCategoriaEventos(e, filtroEventos.categoria) &&
-        palabras.every(p => e.buscar.indexOf(p) !== -1));
+/* Lo que buscan y no está (20/12/2026): se anota en la pestaña «Busquedas» de nuestra hoja, sin decir quién fue, para
+   saber qué escuela falta o cómo la escriben. Espera a que dejen de escribir y va una vez por visita. A Google va solo
+   que pasó, sin el texto: a veces escriben el apellido del chico. Mails y teléfonos no se anotan. */
+let timerSinResultado = null;
+const sinResultadoAnotados = new Set();
+function anotarBusquedaSinResultado(texto, parecidos) {
+    clearTimeout(timerSinResultado);
+    const t = String(texto || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const k = textoBuscable(t).trim();
+    if (k.length < 3 || /@/.test(t) || /\d{6}/.test(t.replace(/[\s.-]/g, "")) || sinResultadoAnotados.has(k)) return;
+    timerSinResultado = setTimeout(() => {
+        sinResultadoAnotados.add(k);
+        medir("busqueda_sin_resultado", { parecidos: parecidos });
+        try { if (localStorage.getItem("tf_no_medir") === "1") return; } catch (e) {}
+        if (!PEDIDOS_URL) return;
+        try {
+            const cuerpo = JSON.stringify({ accion: "busquedaSinResultado", texto: t, parecidos: parecidos });
+            if (!(navigator.sendBeacon && navigator.sendBeacon(PEDIDOS_URL, cuerpo))) {
+                fetch(PEDIDOS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: cuerpo, keepalive: true }).catch(() => {});
+            }
+        } catch (e) {}
+    }, 2000);
+}
+function avisoSinResultado(texto, parecidos) {
+    const t = escHtml(texto.trim());
+    // Sin parecidos, justo abajo queda «¿No encontrás tu evento?» con su botón: no hace falta otro link.
+    return '<p class="ev-vacio">No encontramos «' + t + '». ' + (parecidos
+        ? '¿Será alguno de estos? Si no, <a href="https://wa.me/' + TELEFONO_WA + '?text=' +
+          encodeURIComponent("Hola! Busco las fotos de «" + texto.trim() + "» y no las encuentro en la página.") +
+          '" target="_blank" rel="noopener">preguntanos por WhatsApp</a>.'
+        : 'Probá con menos palabras, con el número de la escuela o con el mes.') + '</p>';
 }
 
 function tarjetaEvento(e) {
@@ -6235,6 +6312,7 @@ function pintarEventos() {
     document.getElementById("ev-limpiar").classList.toggle("oculto", !filtroEventos.texto);
     pintarChipsEventos();
     mas.classList.add("oculto");
+    clearTimeout(timerSinResultado);
     if (!listaEventos) {
         resumen.innerText = "";
         lista.innerHTML = estadoEventos === "error"
@@ -6243,7 +6321,7 @@ function pintarEventos() {
             : '<p class="ev-vacio">⏳ Buscando eventos…</p>';
         return;
     }
-    const encontrados = galeriasFiltradas().concat(eventosFiltrados()).sort((a, b) =>
+    const encontrados = eventosFiltrados().sort((a, b) =>
         String(b.fecha || "").localeCompare(String(a.fecha || ""))
     );
     const filtrando = filtroEventos.texto || filtroEventos.etiqueta || filtroEventos.categoria;
@@ -6256,6 +6334,13 @@ function pintarEventos() {
               (cat ? " en " + cat.nombre : "") +
               (filtroEventos.etiqueta ? " en " + filtroEventos.etiqueta : "") + "."
             : "";
+    // Solo si no está en ningún lado; con un filtro puesto, el filtro puede ser lo que lo esconde.
+    if (!n && filtroEventos.texto.trim() && !buscarEnEventos(todosLosEventos(), filtroEventos.texto).length) {
+        const parecidos = eventosParecidos(filtroEventos.texto);
+        lista.innerHTML = avisoSinResultado(filtroEventos.texto, parecidos.length) + parecidos.map(tarjetaEvento).join("");
+        if (estadoEventos === "listo") anotarBusquedaSinResultado(filtroEventos.texto, parecidos.length);
+        return;
+    }
     if (!n) {
         lista.innerHTML = '<p class="ev-vacio">' + (filtrando
             ? "No encontramos eventos con eso. Probá con menos palabras, con el número de la escuela o con el mes."
