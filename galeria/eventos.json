@@ -180,6 +180,26 @@
 "portada": "https://lh3.googleusercontent.com/d/1T3m0sb-0Rj5CwuksbD8uX1P27EPPgJuY"
 },
 {
+"id": "jardin-425-academico-2026-12",
+"titulo": "Jardín 425 Académico - Jardin",
+"fecha": "18/12/2026",
+"orden": "2026-12-18",
+"web": "jardin-425-academico-2026-12",
+"tipo": "jardin-escuela",
+"compartir": "compartir/jardin-425-academico-2026-12/",
+"portada": "https://lh3.googleusercontent.com/d/1tidLtHTwUWEKuXW35wwxfHCYaw7B0rNs"
+},
+{
+"id": "jardin-452-academico-2026-12",
+"titulo": "Jardín 452 Académico - Jardin",
+"fecha": "18/12/2026",
+"orden": "2026-12-18",
+"web": "jardin-452-academico-2026-12",
+"tipo": "jardin-escuela",
+"compartir": "compartir/jardin-452-academico-2026-12/",
+"portada": "https://lh3.googleusercontent.com/d/15GSYAj4cGtGsFYBlje3NF7Ge1I2BsPIZ"
+},
+{
 "id": "escuela-n-7721-turno-manana-academico-2026-12",
 "titulo": "Escuela N°7721 Turno Mañana, Académico - Escuela",
 "fecha": "17/12/2026",
@@ -398,26 +418,6 @@
 "tipo": "jardin-escuela",
 "compartir": "compartir/jardin-hendre-academico-2026-12/",
 "portada": "https://lh3.googleusercontent.com/d/1HfqMVhOi9lSAfo1IpSC71OYaKq85bb-P"
-},
-{
-"id": "jardin-425-academico-2026-12",
-"titulo": "Jardín 425 Académico - Jardin",
-"fecha": "16/12/2026",
-"orden": "2026-12-16",
-"web": "jardin-425-academico-2026-12",
-"tipo": "jardin-escuela",
-"compartir": "compartir/jardin-425-academico-2026-12/",
-"portada": "https://lh3.googleusercontent.com/d/1tidLtHTwUWEKuXW35wwxfHCYaw7B0rNs"
-},
-{
-"id": "jardin-452-academico-2026-12",
-"titulo": "Jardín 452 Académico - Jardin",
-"fecha": "16/12/2026",
-"orden": "2026-12-16",
-"web": "jardin-452-academico-2026-12",
-"tipo": "jardin-escuela",
-"compartir": "compartir/jardin-452-academico-2026-12/",
-"portada": "https://lh3.googleusercontent.com/d/15GSYAj4cGtGsFYBlje3NF7Ge1I2BsPIZ"
 },
 {
 "id": "maria-auxiliadora-jardin-academico-2026-12",
