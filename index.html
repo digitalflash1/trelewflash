@@ -321,6 +321,10 @@ function identificarClarity() {
         margin-bottom: 14px; box-shadow: 0 4px 6px rgba(252,252,20,0.4); transition: transform .1s, background-color .2s; }
     .btn-menu:hover { background: var(--color-boton-hover); transform: scale(1.01); }
     .btn-menu:active { transform: scale(.99); }
+    /* Tocado antes de que cargue la tienda: ver el script del principio del <body>. */
+    .esperando { cursor: progress; animation: esperando-late .9s ease-in-out infinite alternate; }
+    @keyframes esperando-late { from { filter: none; } to { filter: brightness(.72); } }
+    @media (prefers-reduced-motion: reduce) { .esperando { animation: none; filter: brightness(.8); } }
     .caja-inicio { margin-top: 8px; padding: 16px 16px 4px; background: var(--gris-suave); border: 1px solid var(--gris-borde); border-radius: 14px; }
     .caja-inicio .caja-titulo { font-size: 15px; font-weight: bold; color: var(--color-principal); margin: 0 0 12px; }
     .resena { margin: 12px 16px 0; padding: 14px 16px; background: #fffbe0; border: 2px solid #111; border-radius: 14px; }
@@ -1624,6 +1628,39 @@ function identificarClarity() {
 <script defer src="galeria/galerias.js"></script>
 </head>
 <body class="en-portada">
+<!-- Los botones de la portada se ven antes de que cargue js/tienda.js (va con defer).
+     Un toque en ese rato daba «abrirEventos is not defined» y no pasaba nada: ahora
+     queda en espera (el botón late) y se cumple apenas la tienda está lista. -->
+<script>
+(function () {
+    let pendiente = null;
+    const soltar = () => {
+        if (!pendiente) return null;
+        const b = pendiente;
+        pendiente = null;
+        b.classList.remove('esperando');
+        b.removeAttribute('aria-busy');
+        return b;
+    };
+    const frenar = e => {
+        const b = e.target.closest && e.target.closest('#p-bienvenida [onclick]');
+        if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
+        soltar();                      // vale el último toque
+        pendiente = b;
+        b.classList.add('esperando');
+        b.setAttribute('aria-busy', 'true');
+    };
+    document.addEventListener('click', frenar, true);
+    // DOMContentLoaded sale después de correr los scripts con defer.
+    document.addEventListener('DOMContentLoaded', () => {
+        document.removeEventListener('click', frenar, true);
+        const b = soltar();
+        if (b && b.isConnected && typeof mostrar === 'function') b.click();
+    });
+})();
+</script>
 
 
 <h1 class="sr-only">Trelewflash · Revelado de fotos, souvenirs, tazas, collages e imanes en Trelew</h1>
