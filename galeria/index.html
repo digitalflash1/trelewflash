@@ -261,6 +261,7 @@ body.viendo-evento header h1{display:none}
   <button class="cerrar" id="pagoCerrar" style="background:#fff;color:#444;border:2px solid #ccc">Cerrar</button>
 </div></div>
 <script src="/galeria/logos.js"></script>
+<script src="/js/origen.js?v=20261220"></script>
 <script>
 
 // Mismos datos que DATOS_TRANSFERENCIA de ../index.html (tienda): si cambian, tocar los dos.
@@ -784,7 +785,7 @@ async function armarPedido(nombre, telefono) {
   const firma = nombre + '|' + elegidas.map(f => { const p = sel.get(f.n); return [f.n, +p.impresa, +p.digital, p.medida].join(':'); }).join(',');
   const cuerpo = (id, modificar) => JSON.stringify({ accion: 'pedidoGaleria', pedidoId: id, modificar: modificar || undefined,
     evento: { id: evento, titulo: datos.titulo, fecha: datos.fecha },
-    cliente: { nombre, telefono },
+    cliente: { nombre, telefono }, origen: window.origenDelPedido ? origenDelPedido() : undefined,
     fotos: elegidas.map(f => { const p = sel.get(f.n); return { n: f.n, impresa: p.impresa, digital: p.digital, medida: p.medida }; }) });
   const previo = pedidoPrevio(nombre);
   const repetido = previo ? null : pedidoRepetido(nombre, telefono, firma);

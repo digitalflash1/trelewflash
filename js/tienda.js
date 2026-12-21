@@ -6585,6 +6585,7 @@ function registrarPedidoEvento(numeros) {
             body: JSON.stringify({
                 accion: "pedidoEvento", version: APP_VERSION,
                 evento: { id: eventoAbierto.id, titulo: eventoAbierto.titulo, parte: rotuloParteEvento() },
+                origen: window.origenDelPedido ? origenDelPedido() : undefined,
                 cliente: cliente, numeros: numeros
             })
         }).catch(function () {});
@@ -7179,6 +7180,7 @@ async function enviarPedido() {
         cliente: cliente,
         total: totalCarrito(),
         aCotizar: carrito.some(it => it.aCotizar),
+        origen: window.origenDelPedido ? origenDelPedido() : undefined,   // por dónde llegó (js/origen.js)
         items: carrito.map(it => ({
             tipo: it.tipo, desc: it.desc, detalle: it.detalle,
             subtotal: it.subtotal, aCotizar: !!it.aCotizar,

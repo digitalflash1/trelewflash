@@ -362,7 +362,8 @@ function Cabeza([string]$titulo, [string]$desc, [string]$url, [string]$img, [str
 <meta property="og:title" content="$(Esc $ogTitulo)">
 <meta property="og:description" content="$(Esc $desc)">$ogImg
 <meta name="theme-color" content="#FCFC14">
-<link rel="icon" href="$icono" sizes="any">$extra
+<link rel="icon" href="$icono" sizes="any">
+<script src="/js/origen.js"></script>$extra
 <script type="application/ld+json">$ld</script>
 <style>$css</style>
 </head>
