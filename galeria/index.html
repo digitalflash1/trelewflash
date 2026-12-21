@@ -96,6 +96,9 @@ header .precio{font-weight:700;font-size:14px}
 .evento-banner img{object-fit:cover}
 .evento-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#111e 0%,#1115 42%,transparent 72%);pointer-events:none}
 .evento-banner h2{position:absolute;z-index:1;left:clamp(16px,5vw,72px);top:50%;transform:translateY(-50%);width:min(54%,760px);max-height:88%;overflow:hidden;margin:0;color:var(--am);font-family:Anton,Impact,'Arial Narrow',sans-serif;font-size:clamp(30px,6vw,82px);line-height:.94;font-weight:400;text-transform:uppercase;text-shadow:0 3px 12px #000;overflow-wrap:anywhere}
+/* Logo de la escuela o academia: redondo, entre el título y el borde derecho. */
+.evento-banner .logo{position:absolute;z-index:1;left:79%;top:50%;transform:translate(-50%,-50%);width:auto;height:66%;aspect-ratio:1;object-fit:contain;border-radius:50%;box-shadow:0 0 0 clamp(2px,.35vw,5px) #fff,0 6px 22px #000a}
+.evento-banner.con-logo picture{filter:brightness(.62)}
 body.viendo-evento header h1{display:none}
 .fila{flex:1 1 340px;display:flex;gap:10px;background:#fff;border-radius:10px;padding:8px;align-items:flex-start}
 .fila img{width:96px;height:96px;object-fit:cover;border-radius:6px;flex:none;cursor:pointer}
@@ -177,6 +180,7 @@ body.viendo-evento header h1{display:none}
     <img id="bannerImg" width="1920" height="600" loading="eager" fetchpriority="high" alt="">
   </picture>
   <h2 id="bannerTitulo"></h2>
+  <img class="logo" id="bannerLogo" width="400" height="400" alt="" hidden>
 </section>
 <div id="recibidas" hidden></div>
 <div id="cartelMenores" hidden>
@@ -256,6 +260,7 @@ body.viendo-evento header h1{display:none}
   <a class="cerrar" id="pagoWa" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;background:#25d366;color:#fff">Mandar el pedido por WhatsApp</a>
   <button class="cerrar" id="pagoCerrar" style="background:#fff;color:#444;border:2px solid #ccc">Cerrar</button>
 </div></div>
+<script src="/galeria/logos.js"></script>
 <script>
 
 // Mismos datos que DATOS_TRANSFERENCIA de ../index.html (tienda): si cambian, tocar los dos.
@@ -350,6 +355,8 @@ if (!evento) {
   $('bannerSrc').sizes = '100vw';
   $('bannerImg').src = base + '1280.webp';
   $('bannerTitulo').textContent = d.titulo;
+  const logo = logoInstitucion(d.titulo, tipo);
+  if (logo) { $('bannerLogo').src = logo; $('bannerLogo').hidden = false; $('eventoBanner').classList.add('con-logo'); }
   $('eventoBanner').hidden = false;
   setMeta('og:title', d.titulo + ' · Trelewflash', 'property');
   setMeta('og:description', `Fotos de ${d.titulo}. Elegí tus favoritas y pedilas por WhatsApp.`, 'property');
@@ -487,6 +494,17 @@ function tipoBanner(texto) {
   if (/deport|futbol|voley|basquet|hockey|rugby|torneo|atlet|educacion fisica|\bgym\b|natacion|cross country/.test(t)) return 'deporte';
   if (/jardin|escuela|colegio|instituto|secundari|primari|acto academico|promesa a la bandera|educativ/.test(t)) return 'jardin-escuela';
   return 'fiesta';
+}
+
+/* El logo de la escuela o academia del evento (galeria/logos.js). Se busca en el nombre sin el lugar: un acto hecho en el
+   gimnasio de otra escuela no lleva el logo de esa escuela. Los banners de ATSA, IMA y abogados ya lo traen dibujado. */
+function logoInstitucion(titulo, tipo) {
+  if (['atsa', 'ima', 'abogados'].includes(tipo)) return '';
+  const t = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const corte = t.lastIndexOf(' - ');
+  const nombre = (corte > 0 ? t.slice(0, corte) : t).split(/\bgim|\bespacio\b|\bteatro\b|\bsalon\b/)[0];
+  const l = (window.LOGOS_INSTITUCIONES || []).find(([re]) => re.test(nombre));
+  return l ? `/assets/eventos/logos/${l[1]}.webp?v=${l[2]}` : '';
 }
 
 /* «Mis elegidas» compartidas por link: ?e=<id>&sel=<código>.
