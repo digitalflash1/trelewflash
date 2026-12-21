@@ -83,6 +83,24 @@ function InstitucionDe([string]$titulo) {
     return $null
 }
 
+# El título como lo busca la gente (20/12/2026). En la hoja va corto («762 Académico»), y así la página no decía ni
+# «escuela» ni el año: «Escuela 762 Acto Académico 2026». Solo para las páginas; la hoja y la tienda no cambian.
+function TituloLargo([string]$titulo, $inst, [int]$anio) {
+    $t = $titulo.Trim()
+    if ($inst -and $inst.tipo -in @("escuela", "instituto") -and $t -match '^\d{3,4}\s') { $t = "Escuela " + $t }
+    $t = $t -replace '(?<!Acto\s+)\bAc?ad[eé]mico\b(?!\s+y\s+Art)', 'Acto Académico'
+    if ($anio -and $t -notmatch '(?:19|20)\d{2}(?!\d)') { $t += $(if ($t -match '\d$') { ", $anio" } else { " $anio" }) }
+    return $t
+}
+# «de la Escuela 762», «del Jardín 429», «de Kya Danzas».
+function DeInst([string]$nombre) {
+    if ($nombre -match '^(Escuela|Academia|EPJA|Orquesta|Universidad|UNPSJB)\b') { return "de la $nombre" }
+    if ($nombre -match '^(Jard[ií]n|Instituto|Colegio|Ballet|Aeroclub|Centro|Grupo|CET|IDES)\b') { return "del $nombre" }
+    return "de $nombre"
+}
+# Google corta el título cerca de los 60 caracteres: la marca va solo si entra (la muestra igual al lado del sitio).
+function ConMarca([string]$t) { if (($t.Length + $marca.Length + 3) -le 62) { return "$t · $marca" }; return $t }
+
 function BloqueInstitucion($inst) {
     if (-not $inst) { return "" }
     $links = @()
@@ -243,9 +261,11 @@ foreach ($e in @($data.eventos)) {
     $titulo = [string]$e.titulo
     $lugar = [string]$e.lugar
     $fe = FechaEvento $titulo ([string]$e.fecha)
+    $instEv = InstitucionDe $titulo
     $eventos.Add([pscustomobject]@{
         id     = $id
-        titulo = $titulo
+        titulo = TituloLargo $titulo $instEv $fe.anio
+        enHoja = $titulo
         fecha  = [string]$e.fecha
         fe     = $fe
         orden  = $fe.orden
@@ -254,7 +274,7 @@ foreach ($e in @($data.eventos)) {
         tags   = @($e.etiquetas | Where-Object { $_ } | ForEach-Object { [string]$_ })
         img    = $img
         pdf    = [bool]$tienePdf
-        inst   = InstitucionDe $titulo
+        inst   = $instEv
         ciudad = CiudadDe ($titulo + " " + $lugar)
         url    = $sitio + "e/" + $id + "/"
     })
@@ -307,6 +327,7 @@ h1{font-size:1.5em;line-height:1.2;margin:0 0 6px}
 .caja p{margin:0 0 8px}
 .datos{list-style:none;margin:6px 0 0;padding:0}
 .datos li{padding:2px 0}
+.nuevas{background:#fef9c3;border:1px solid #fde047;border-radius:12px;padding:10px 14px;margin:8px 0 12px}
 .lista{list-style:none;margin:0;padding:0}
 .lista li{padding:8px 0;border-top:1px solid #f1f5f9}
 .lista li:first-child{border-top:0}
@@ -381,7 +402,7 @@ foreach ($o in $eventos) {
     $desc = ($partes -join " · ") + ". Buscá tus fotos del evento y pedilas por WhatsApp."
 
     $destino = $sitio + "?ver=eventos&evento=" + $o.id
-    $wa = "https://wa.me/$telWa" + "?text=" + [uri]::EscapeDataString("Hola! Quiero pedir fotos del evento «" + $o.titulo + "».")
+    $wa = "https://wa.me/$telWa" + "?text=" + [uri]::EscapeDataString("Hola! Quiero pedir fotos del evento «" + $o.enHoja + "».")
 
     $datos = ""
     if ($o.fe.texto) { $datos += "<p class=`"dato`">📅 $(Esc $o.fe.texto)</p>" }
@@ -400,7 +421,13 @@ foreach ($o in $eventos) {
     $cajaInst = ""
     $botonInst = ""
     $yaListados = @{ $o.id = $true }
+    $avisoNuevas = ""
     if ($grupo) {
+        # Google manda a mucha gente al acto de un año viejo: arriba de todo va el camino a las fotos nuevas.
+        $ultimo = $grupo.eventos[0]
+        if ($ultimo.fe.anio -and $o.fe.anio -and $ultimo.fe.anio -gt $o.fe.anio) {
+            $avisoNuevas = "`n<p class=`"nuevas`">¿Buscás las de $($ultimo.fe.anio)? <a href=`"$(Esc $grupo.url)`">Mirá todas las fotos $(Esc (DeInst $inst.corto)) ›</a></p>"
+        }
         $hermanos = @($grupo.eventos | Where-Object { $_.id -ne $o.id } | Select-Object -First 12)
         $botonInst = "`n<a class=`"btn btn-inst`" href=`"$(Esc $grupo.url)`">🏫 Todas las fotos de $(Esc $inst.corto)</a>"
         if ($hermanos.Count) {
@@ -462,12 +489,12 @@ $(($hermanos | ForEach-Object { LiEvento $_ }) -join "`n")
      Facebook lo seguiría y se quedaría con la vista previa de la tienda. -->
 <script>if (location.hash === "#fotos") location.replace("$destino");</script>
 "@
-    $html = (Cabeza "Fotos de $($o.titulo) · $marca" $desc $o.url $o.img "Fotos de «$($o.titulo)»" "../../assets/favicon.ico?v=2" $ld $extra) + @"
+    $html = (Cabeza (ConMarca "Fotos de $($o.titulo)") $desc $o.url $o.img "Fotos de «$($o.titulo)»" "../../assets/favicon.ico?v=2" $ld $extra) + @"
 <body>
 <div class="sup"><a href="$sitio">📸 $marca</a></div>
 <main>
 $(Migas $migas)
-<h1>Fotos de $(Esc $o.titulo)</h1>
+<h1>Fotos de $(Esc $o.titulo)</h1>$avisoNuevas
 $datos
 $tags
 <img class="portada" src="$(Esc $o.img)" alt="Portada de las fotos de $(Esc $o.titulo)" loading="eager">
@@ -531,12 +558,26 @@ foreach ($g in $porInst.Values) {
     elseif ($anios.Count -gt 1) { $rango = ", de $($anios[0]) a $($anios[-1])" }
     $cant = "$($lista.Count) " + $(if ($lista.Count -eq 1) { "evento con fotos" } else { "eventos con fotos" })
 
-    $deQue = "fotos de sus eventos"
-    if ($inst.tipo -in @("escuela", "jardin", "instituto")) { $deQue = "fotos de actos y egresados" }
-    elseif ($inst.tipo -eq "danza") { $deQue = "fotos de muestras y galas" }
-    $tituloPag = "$($inst.corto) de $($g.ciudad): $deQue · $marca"
-    if ($inst.corto -match [regex]::Escape($g.ciudad)) { $tituloPag = "$($inst.corto): $deQue · $marca" }
-    $desc = "Todas las fotos de $($inst.nombre) ($($g.ciudad)): $cant$rango. Elegí el acto, buscá tus fotos y pedilas por WhatsApp."
+    # «Fotos de la Escuela 762 de Trelew: actos y egresados 2026» (20/12/2026): antes empezaba por el nombre de la escuela,
+    # como la página de la escuela misma, y sin año; en Google casi nadie la tocaba (1.020 apariciones, 4 clics).
+    # De qué son: según los eventos que tiene, para no prometer egresados donde solo hay una Promesa a la Bandera.
+    $titulos = @($lista | ForEach-Object { $_.titulo }) -join " | "
+    $deQue = "actos y eventos"
+    if ($inst.tipo -eq "danza") { $deQue = "muestras y galas" }
+    elseif ($inst.tipo -in @("escuela", "jardin", "instituto")) {
+        if ($titulos -match 'egresad|acad[eé]mico|colaci[oó]n|diploma') { $deQue = "actos y egresados" }
+        elseif ($titulos -match 'Promesa a la Bandera') { $deQue = "actos y Promesa a la Bandera" }
+    }
+    $quien = DeInst $inst.corto
+    if ($inst.corto -notmatch [regex]::Escape($g.ciudad)) { $quien += " de $($g.ciudad)" }
+    $tituloPag = "Fotos ${quien}: $deQue"
+    if ($anios.Count) { $tituloPag += " $($anios[-1])" }
+    $tituloPag = ConMarca $tituloPag
+    $quienLargo = DeInst $inst.nombre
+    if ($inst.nombre -notmatch [regex]::Escape($g.ciudad)) { $quienLargo += " de $($g.ciudad)" }
+    $desc = "$cant ${quienLargo}${rango}."
+    if ($lista[0].fe.texto -match ' de .* de ') { $desc += $(if ($lista.Count -eq 1) { " Es del $($lista[0].fe.texto)." } else { " El último es del $($lista[0].fe.texto)." }) }
+    $desc += " Elegí las tuyas y pedilas por WhatsApp."
 
     # Eventos agrupados por año, del más nuevo al más viejo.
     $bloques = New-Object System.Collections.Generic.List[string]
@@ -580,7 +621,7 @@ $(($mismas | ForEach-Object { LiInstitucion $_ }) -join "`n")
                 "@type" = "CollectionPage"
                 "@id" = $g.url
                 "url" = $g.url
-                "name" = "Fotos de $($inst.corto)"
+                "name" = "Fotos $(DeInst $inst.corto)"
                 "description" = $desc
                 "inLanguage" = "es-AR"
                 "about" = $org
@@ -590,15 +631,16 @@ $(($mismas | ForEach-Object { LiInstitucion $_ }) -join "`n")
         )
     })
 
-    $html = (Cabeza $tituloPag $desc $g.url $lista[0].img "Fotos de $($inst.corto)" "../../assets/favicon.ico?v=2" $ld "") + @"
+    $html = (Cabeza $tituloPag $desc $g.url $lista[0].img "Fotos $(DeInst $inst.corto)" "../../assets/favicon.ico?v=2" $ld "") + @"
 <body>
 <div class="sup"><a href="$sitio">📸 $marca</a></div>
 <main>
 $(Migas $migas)
-<h1>Fotos de $(Esc $inst.nombre)</h1>
+<h1>Fotos $(Esc (DeInst $inst.nombre))</h1>
 <p class="dato">📍 $(Esc $g.ciudad) · $(Esc $cant)$(Esc $rango)</p>
 <img class="portada" src="$(Esc $lista[0].img)" alt="Fotos de $(Esc $lista[0].titulo)" loading="eager">
-<p>Acá están todas las fotos que sacamos en los actos y eventos de $(Esc $inst.corto), ordenadas por año. Elegí el evento, buscá tus fotos y pedilas por WhatsApp.</p>$(BloqueInstitucion $inst)
+<a class="btn btn-fotos" href="$(Esc ($sitio + "?ver=eventos&evento=" + $lista[0].id))">📷 Ver las más nuevas: $(Esc $lista[0].titulo)</a>
+<p>Acá están todas las fotos que sacamos en los actos y eventos $(Esc (DeInst $inst.corto)), ordenadas por año. Elegí el evento, buscá tus fotos y pedilas por WhatsApp.</p>$(BloqueInstitucion $inst)
 $(CajaSobreInstitucion $inst "")
 $($bloques -join "`n")
 <section class="caja">
