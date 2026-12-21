@@ -143,6 +143,9 @@ body.viendo-evento header h1{display:none}
 #datos label small{font-weight:400;color:#666}
 #datos input{width:100%;font-size:17px;padding:11px 12px;border:2px solid #ccc;border-radius:10px}
 #datos input:focus{border-color:var(--ng);outline:none}
+#datos label.avisos{display:flex;align-items:flex-start;gap:10px;font-weight:400;line-height:1.35;margin:14px 0 4px;cursor:pointer}
+#datos label.avisos input{flex:none;width:22px;height:22px;margin:0;padding:0}
+#datos label.avisos small{display:block;font-size:12px}
 #datosError{color:#b00020;font-weight:700}
 #datos .cerrar{display:block;width:100%;margin-top:10px;border:0;background:var(--ng);color:var(--am);border-radius:10px;padding:13px;font-weight:800;font-size:16px}
 #datos .volver{background:#fff;color:#444;border:2px solid #ccc;font-size:15px;padding:11px}
@@ -252,6 +255,8 @@ body.viendo-evento header h1{display:none}
   <p id="datosError" hidden></p>
   <label for="datosTel">Tu WhatsApp <small>(opcional, para avisarte cuando estén listas)</small></label>
   <input id="datosTel" name="tel" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="done" placeholder="Ej.: 280 4123456">
+  <label class="avisos"><input id="datosAvisos" type="checkbox"><span>Quiero que me avisen por WhatsApp de nuevas galerías y promos.
+    <small>Opcional. Te das de baja cuando quieras, escribiéndonos.</small></span></label>
   <button class="cerrar" type="submit">Seguir ➜</button>
   <button class="cerrar volver" type="button" id="datosVolver">Volver a las fotos</button>
 </form></div>
@@ -759,11 +764,13 @@ $('soloSel').onclick = () => {
 function clienteGuardado() {
   try { return JSON.parse(localStorage.getItem('ftf_cliente_v1') || '{}') || {}; } catch (e) { return {}; }
 }
+let avisosElegido;   // permiso de avisos y promos; viaja con el pedido aunque el navegador no deje guardar
 $('enviar').onclick = () => {
   if (!fotos.some(f => sel.has(f.n))) return;
   const cli = clienteGuardado();
   const nombre = String(cli.nombre || '').replace(/\s+/g, ' ').trim();
   const telefono = String(cli.telefono || '').trim();
+  avisosElegido = typeof cli.avisos === 'boolean' ? cli.avisos : undefined;
   // El pedido se identifica por el nombre completo (en el WhatsApp y en la carpeta del local):
   // con nombre y apellido ya guardados sigue directo; si no (o falta el WhatsApp), los pide en la página.
   if (/\S\s+\S/.test(nombre) && telefono) return armarPedido(nombre, telefono);
@@ -771,6 +778,7 @@ $('enviar').onclick = () => {
   $('datosResumen').textContent = `Elegiste ${n} foto${n === 1 ? '' : 's'}. Completá tu nombre y tocá «Seguir».`;
   $('datosNombre').value = nombre;
   $('datosTel').value = telefono;
+  $('datosAvisos').checked = cli.avisos === true;
   $('datosError').hidden = true;
   $('datos').classList.add('ver');
   medir('pedir_datos_galeria', { evento_id: evento });
@@ -787,11 +795,24 @@ $('datosForm').addEventListener('submit', e => {
   }
   // El WhatsApp es opcional: vacío, el pedido sale igual.
   const telefono = $('datosTel').value.replace(/[^\d+ ]/g, '').trim();
-  try { localStorage.setItem('ftf_cliente_v1', JSON.stringify(Object.assign({}, clienteGuardado(), { nombre }, telefono ? { telefono } : {}))); } catch (e) {}
+  const quiereAvisos = $('datosAvisos').checked;
+  if (quiereAvisos && !telefono) {
+    $('datosError').textContent = 'Para avisarte necesitamos tu WhatsApp. Si no querés dejarlo, destildá la casilla.';
+    $('datosError').hidden = false;
+    $('datosTel').focus();
+    return;
+  }
+  // avisos: true = aceptó, false = la sacó, sin dato = nunca la marcó. Es de ese número: con otro WhatsApp se empieza de cero.
+  const g = Object.assign({}, clienteGuardado());
+  if (telefono && telefono.replace(/\D/g, '') !== String(g.telefono || '').replace(/\D/g, '')) delete g.avisos;
+  if (quiereAvisos) g.avisos = true; else if (g.avisos === true) g.avisos = false;
+  try { localStorage.setItem('ftf_cliente_v1', JSON.stringify(Object.assign(g, { nombre }, telefono ? { telefono } : {}))); } catch (e) {}
+  avisosElegido = typeof g.avisos === 'boolean' ? g.avisos : undefined;
   $('datos').classList.remove('ver');
   armarPedido(nombre, telefono);
 });
 $('datosNombre').addEventListener('input', () => { $('datosError').hidden = true; });
+$('datosTel').addEventListener('input', () => { $('datosError').hidden = true; });
 $('datosVolver').onclick = () => $('datos').classList.remove('ver');
 
 /* Un pedido se puede cambiar (15/12/2026): si el cliente ya armó uno de este evento hace menos de 2 horas, con el mismo
@@ -861,7 +882,7 @@ async function armarPedido(nombre, telefono) {
   const firma = nombre + '|' + elegidas.map(f => { const p = sel.get(f.n); return [f.n, +p.impresa, +p.digital, p.medida].join(':'); }).join(',');
   const cuerpo = (id, modificar) => JSON.stringify({ accion: 'pedidoGaleria', pedidoId: id, modificar: modificar || undefined,
     evento: { id: evento, titulo: datos.titulo, fecha: datos.fecha },
-    cliente: { nombre, telefono }, origen: window.origenDelPedido ? origenDelPedido() : undefined,
+    cliente: { nombre, telefono, avisos: avisosElegido }, origen: window.origenDelPedido ? origenDelPedido() : undefined,
     fotos: elegidas.map(f => { const p = sel.get(f.n); return { n: f.n, impresa: p.impresa, digital: p.digital, medida: p.medida }; }) });
   const previo = pedidoPrevio(nombre);
   const repetido = previo ? null : pedidoRepetido(nombre, telefono, firma);

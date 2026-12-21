@@ -4014,7 +4014,11 @@ function guardarCliente() {
     const email = document.getElementById("in-email").value.trim();
     if (!nombre || !telefono) { document.getElementById("error-cliente").classList.remove("oculto"); return; }
     document.getElementById("error-cliente").classList.add("oculto");
+    /* El permiso de avisos es de ese WhatsApp: si cambia el número, se vuelve a preguntar. */
+    const mismoTel = telefono.replace(/\D/g, "") === String(cliente.telefono || "").replace(/\D/g, "");
+    const avisos = mismoTel ? cliente.avisos : undefined;
     cliente = { nombre, telefono, email };
+    if (typeof avisos === "boolean") cliente.avisos = avisos;
     recordarCliente();
     /* Si vino interrumpido por un "agregar al carrito", se vuelve primero a la
        pantalla donde estaba y recién ahí se retoma la acción: así el aviso de
@@ -4044,6 +4048,13 @@ function precargarFormCliente() {
     const v = { "in-nombre": cliente.nombre, "in-telefono": cliente.telefono, "in-email": cliente.email };
     Object.keys(v).forEach(id => { const el = document.getElementById(id); if (el) el.value = v[id] || ""; });
 }
+/* Casilla «avisos de galerías y promos» del carrito. cliente.avisos viaja con el pedido: true = aceptó,
+   false = la había marcado y la sacó, sin dato = nunca la tocó (el backend no cambia nada). La galería
+   (galeria/index.html) usa el mismo dato guardado. */
+function cambiarAvisosPromos(acepta) {
+    cliente.avisos = !!acepta;
+    recordarCliente();
+}
 /* Botón "Editar" del carrito: por si el navegador es compartido o cambió el teléfono. */
 function editarDatosCliente() {
     precargarFormCliente();
@@ -4057,6 +4068,7 @@ function editarDatosCliente() {
         const g = JSON.parse(localStorage.getItem(CLIENTE_LS) || "null");
         if (g && g.nombre && g.telefono) {
             cliente = { nombre: String(g.nombre), telefono: String(g.telefono), email: String(g.email || "") };
+            if (typeof g.avisos === "boolean") cliente.avisos = g.avisos;
             precargarFormCliente();
         }
     } catch (e) {}
@@ -7268,7 +7280,10 @@ function renderCarrito() {
     document.getElementById("datos-cliente-mini").innerHTML = datosClienteListos()
         ? "<strong>Cliente:</strong> " + escHtml(cliente.nombre) + " · " + escHtml(cliente.telefono) +
           (cliente.email ? " · " + escHtml(cliente.email) : "") +
-          "<button type=\"button\" class=\"btn-editar-datos\" onclick=\"editarDatosCliente()\">✏️ Editar</button>"
+          "<button type=\"button\" class=\"btn-editar-datos\" onclick=\"editarDatosCliente()\">✏️ Editar</button>" +
+          "<label class=\"acepta-avisos\"><input type=\"checkbox\" onchange=\"cambiarAvisosPromos(this.checked)\"" +
+          (cliente.avisos === true ? " checked" : "") + "><span>Quiero que me avisen por WhatsApp de nuevas galerías y promos." +
+          " <small>Opcional. Te das de baja cuando quieras, escribiéndonos.</small></span></label>"
         : "";
 
     const lista = document.getElementById("lista-carrito");
