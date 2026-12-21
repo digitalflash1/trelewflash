@@ -259,6 +259,7 @@ body.viendo-evento header h1{display:none}
 <div id="pago"><div class="caja">
   <h2 id="pagoTit">¡Pedido armado!</h2>
   <p id="pagoAviso" hidden style="background:#fff8c4;border-left:6px solid var(--am);border-radius:8px;padding:8px 10px"></p>
+  <button class="cerrar" id="pagoReintentar" hidden style="background:var(--am);color:#111">Volver a intentar</button>
   <p>Si querés, ya podés pagar por transferencia (copiá el alias y hacé la transferencia desde tu app del banco):</p>
   <div class="tot" id="pagoTotal"></div>
   <div id="pagoFilas"></div>
@@ -823,6 +824,31 @@ function pedidoRepetido(nombre, telefono, firma) {
   } catch (e) {}
   return null;
 }
+/* El pedido se da por hecho recién cuando el backend contesta que lo guardó (21/12/2026). Antes se mandaba sin leer la
+   respuesta: si se cortaba la conexión o se pasaba el tope de pedidos, el cliente veía «¡Pedido armado!» y en la hoja no
+   quedaba nada. Se reintenta solo un corte (el número es el mismo: si el primer intento llegó, contesta «repetido»);
+   si el backend lo rechaza, repetirlo enseguida daría lo mismo. */
+const INTENTOS_PEDIDO = 3, ESPERA_REINTENTO = [2000, 5000], TIEMPO_MAX_ENVIO = 40000;
+const paginaVisible = () => !document.hidden ? Promise.resolve() : new Promise(listo => {
+  const ver = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', ver); listo(); } };
+  document.addEventListener('visibilitychange', ver);
+});
+async function guardarPedido(cuerpo) {
+  for (let i = 0; i < INTENTOS_PEDIDO; i++) {
+    if (i) { await new Promise(r => setTimeout(r, ESPERA_REINTENTO[i - 1])); await paginaVisible(); }
+    const corte = window.AbortController ? new AbortController() : null;
+    const reloj = corte && setTimeout(() => corte.abort(), TIEMPO_MAX_ENVIO);
+    try {
+      const resp = await fetch(PEDIDOS_URL, { method: 'POST', keepalive: true, signal: corte ? corte.signal : undefined,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo });
+      const r = await resp.json();
+      return !!(r && r.ok);
+    } catch (e) { /* corte o respuesta que no es del backend: se prueba otra vez */ }
+    finally { clearTimeout(reloj); }
+  }
+  return false;
+}
+let envioEnCartel = 0;   // el cartel muestra solo el resultado del último pedido
 const nuevoPedidoId = () => {
   const hex = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
   const hoy = new Date(), dd = n => String(n).padStart(2, '0');
@@ -873,31 +899,51 @@ async function armarPedido(nombre, telefono) {
     }
   }
   if (!pedidoId) { esNuevo = true; pedidoId = nuevoPedidoId(); creado = Date.now(); }
-  try { localStorage.setItem(claveUltimo, JSON.stringify({ id: pedidoId, nombre, telefono, firma, t: creado })); } catch (e) {}
+  // «guardado» falta en los pedidos de antes del 21/12/2026: cuentan como guardados.
+  const yaGuardado = !esNuevo && (previo || repetido).guardado !== false;
+  try { localStorage.setItem(claveUltimo, JSON.stringify({ id: pedidoId, nombre, telefono, firma, t: creado, guardado: modificado || yaGuardado })); } catch (e) {}
   const nums = cond => elegidas.filter(f => cond(sel.get(f.n))).map(f => numero(f.n)).join(', ');
   const lineas = MEDIDAS.map(m => [m, nums(p => p.impresa && p.medida === m)]).filter(x => x[1]).map(x => `Impresas ${x[0]}: ${x[1]}`);
   if (nums(p => p.digital)) lineas.push(`Digital: ${nums(p => p.digital)}`);
   const imp = elegidas.filter(f => sel.get(f.n).impresa).length, dig = elegidas.filter(f => sel.get(f.n).digital).length;
   const msg = `Hola! ${modificado ? 'Cambié mi pedido de' : 'Quiero estas fotos de'} "${datos.titulo}" (${datos.fecha}):\n${lineas.join('\n')}\n` +
     `Total: ${plata(imp * PRECIO_FOTO + dig * PRECIO_DIGITAL)}\nA nombre de: ${nombre}`;
-  // Copia de trabajo para el local; si falla, el WhatsApp sale igual. (Si ya se cambió arriba, no se manda de nuevo.)
-  if (!modificado) {
-    try {
-      fetch(PEDIDOS_URL, { method: 'POST', mode: 'no-cors', keepalive: true,
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo(pedidoId, false) }).catch(() => {});
-    } catch (e) {}
-  }
   // A los 4 días la portada de la tienda le pide una reseña (ver RESENAS en ../index.html).
   try { const r = JSON.parse(localStorage.getItem('tf_resena') || 'null') || {}; r.pedido = Date.now(); localStorage.setItem('tf_resena', JSON.stringify(r)); } catch (e) {}
-  // Solo si es un pedido nuevo: tocar el botón de nuevo con lo mismo no se cuenta otra vez.
-  if (esNuevo) medir('pedir_fotos', { evento_id: evento, evento_titulo: datos.titulo, transaction_id: pedidoId,
-    fotos: elegidas.length, impresas: imp, digitales: dig, value: imp * PRECIO_FOTO + dig * PRECIO_DIGITAL, currency: 'ARS' });
   if (modificado) medir('modificar_pedido_galeria', { evento_id: evento, transaction_id: pedidoId, fotos: elegidas.length });
   // WhatsApp NO se abre solo: si se abriera acá taparía el cartel y no daría tiempo de copiar el alias.
   // Se abre desde el botón del cartel (enlace común, que ningún bloqueador de ventanas frena).
-  $('pagoWa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg);
-  $('pagoTit').textContent = modificado ? '¡Pedido actualizado!' : '¡Pedido armado!';
-  $('pagoAviso').textContent = aviso; $('pagoAviso').hidden = !aviso;
+  const envio = ++envioEnCartel;
+  const cartel = (titulo, nota, fallo) => {
+    if (envio !== envioEnCartel) return;
+    $('pagoTit').textContent = titulo;
+    $('pagoAviso').textContent = nota; $('pagoAviso').hidden = !nota;
+    $('pagoReintentar').hidden = !fallo;
+    $('pagoWa').href = 'https://wa.me/' + WHATSAPP + '?text=' +
+      encodeURIComponent(msg + (fallo ? '\n⚠️ (Este pedido no se pudo registrar solo en el sistema)' : ''));
+  };
+  // Copia de trabajo para el local; si falla, el WhatsApp sale igual. (Si ya se cambió arriba, no se manda de nuevo.)
+  const guardar = async () => {
+    cartel('Guardando tu pedido…', aviso, false);
+    const ok = await guardarPedido(cuerpo(pedidoId, false));
+    const medida = { evento_id: evento, evento_titulo: datos.titulo, transaction_id: pedidoId, fotos: elegidas.length,
+      impresas: imp, digitales: dig, value: imp * PRECIO_FOTO + dig * PRECIO_DIGITAL, currency: 'ARS' };
+    if (ok) {
+      try {
+        const u = JSON.parse(localStorage.getItem(claveUltimo) || 'null');
+        if (u && u.id === pedidoId) localStorage.setItem(claveUltimo, JSON.stringify(Object.assign(u, { guardado: true })));
+      } catch (e) {}
+      cartel('¡Pedido armado!', aviso, false);
+      // Un pedido se cuenta una vez, cuando quedó guardado: tocar el botón de nuevo con lo mismo no suma otro.
+      if (!yaGuardado) medir('pedir_fotos', medida);
+    } else {
+      cartel('Tu pedido no se pudo guardar', 'Puede ser la conexión. Tocá «Volver a intentar» o mandalo igual con el botón verde: ' +
+        'el detalle completo va en el mensaje y lo cargamos nosotros.', true);
+      medir('pedido_fallido', Object.assign({ origen: 'galeria' }, medida));
+    }
+  };
+  $('pagoReintentar').onclick = guardar;
+  if (modificado) cartel('¡Pedido actualizado!', aviso, false); else guardar();
   mostrarPago(nombre, imp * PRECIO_FOTO + dig * PRECIO_DIGITAL);
 }
 function mostrarPago(aNombre, total) {
