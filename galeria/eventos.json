@@ -60,6 +60,16 @@
 "portada": "https://lh3.googleusercontent.com/d/1dQr5ILE5dsuut32V--9_fO_3jIEqe75o"
 },
 {
+"id": "pole-dance-2026-12",
+"titulo": "Pole Dance",
+"fecha": "19/12/2026",
+"orden": "2026-12-19",
+"web": "pole-dance-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/pole-dance-2026-12/",
+"protegida": true
+},
+{
 "id": "jardin-405-academico-turno-manana-2026-12",
 "titulo": "Jardín 405 Académico Turno Mañana - Jardin",
 "fecha": "18/12/2026",
@@ -248,6 +258,16 @@
 "tipo": "jardin-escuela",
 "compartir": "compartir/instituto-808-academico-2026-12/",
 "portada": "https://lh3.googleusercontent.com/d/1eY45S0mDGFbmpw99RjWifeahdaI5nCDh"
+},
+{
+"id": "ayun-mapu-2026-12",
+"titulo": "Ayun Mapu - Centro Cultural",
+"fecha": "18/12/2026",
+"orden": "2026-12-18",
+"web": "ayun-mapu-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/ayun-mapu-2026-12/",
+"protegida": true
 },
 {
 "id": "escuela-n-7721-turno-manana-academico-2026-12",
@@ -518,6 +538,16 @@
 "tipo": "jardin-escuela",
 "compartir": "compartir/nicolas-avellaneda-academico-2026-12/",
 "portada": "https://lh3.googleusercontent.com/d/1MKrob8mbrGWhUWuMYvb8VQLLQ43zCNcx"
+},
+{
+"id": "syldance-2026-12",
+"titulo": "Syldance - Teatro El Árbol",
+"fecha": "16/12/2026",
+"orden": "2026-12-16",
+"web": "syldance-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/syldance-2026-12/",
+"protegida": true
 },
 {
 "id": "pichi-turno-manana-2026-12",
@@ -1097,7 +1127,8 @@
 "web": "garbo-gitano-confesiones-de-una-bailaora-2026-11",
 "tipo": "fiesta",
 "compartir": "compartir/garbo-gitano-confesiones-de-una-bailaora-2026-11/",
-"portada": "https://lh3.googleusercontent.com/d/15vCoOkSd2AAijWa9xKUEdet_Kcf6AM7K"
+"portada": "https://lh3.googleusercontent.com/d/15vCoOkSd2AAijWa9xKUEdet_Kcf6AM7K",
+"revisada": true
 },
 {
 "id": "encuentro-folckorico-2026-11",
@@ -1247,7 +1278,8 @@
 "web": "encuentro-de-folklore-en-el-centro-cultural-septiembre-2026-2026-09",
 "tipo": "fiesta",
 "compartir": "compartir/encuentro-de-folklore-en-el-centro-cultural-septiembre-2026-2026-09/",
-"portada": "https://trelewflash.com.ar/assets/eventos/encuentro-de-folklore-centro-cultural-septiembre-2026.jpg"
+"portada": "https://trelewflash.com.ar/assets/eventos/encuentro-de-folklore-centro-cultural-septiembre-2026.jpg",
+"revisada": true
 },
 {
 "id": "kya-danzas-en-el-espacio-expresarte-del-centro-cultural-septiembre-2026",
