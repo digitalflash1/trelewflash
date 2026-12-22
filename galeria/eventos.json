@@ -360,6 +360,26 @@
 "portada": "https://lh3.googleusercontent.com/d/11YoB9py8XrJQVNnAAKkVUMW7C2hKE0NK"
 },
 {
+"id": "nicolas-avellaneda-artistico-2026-12",
+"titulo": "Nicolás Avellaneda, Artístico - Escuela",
+"fecha": "17/12/2026",
+"orden": "2026-12-17",
+"web": "nicolas-avellaneda-artistico-2026-12",
+"tipo": "jardin-escuela",
+"compartir": "compartir/nicolas-avellaneda-artistico-2026-12/",
+"portada": "https://lh3.googleusercontent.com/d/16SPogr7JSrqdalaW04w3HVw677lIlLza"
+},
+{
+"id": "hendre-primaria-academico-2026-12",
+"titulo": "Hendre, Primaria, Académico - Salón San David",
+"fecha": "17/12/2026",
+"orden": "2026-12-17",
+"web": "hendre-primaria-academico-2026-12",
+"tipo": "jardin-escuela",
+"compartir": "compartir/hendre-primaria-academico-2026-12/",
+"portada": "https://lh3.googleusercontent.com/d/1EbIl0C9ZNEa63KWR2t6KbmdiLmkFSiFB"
+},
+{
 "id": "tutu-maramba-2026-12",
 "titulo": "Tutu Maramba",
 "fecha": "16/12/2026",
@@ -478,6 +498,16 @@
 "tipo": "jardin-escuela",
 "compartir": "compartir/maria-auxiliadora-jardin-academico-2026-12/",
 "portada": "https://lh3.googleusercontent.com/d/1uWXcpSzExJkPb8ZlURqMOeynehgCIKaE"
+},
+{
+"id": "jardin-hendre-artistico-2026-12",
+"titulo": "Jardín Hendre Artístico - Teatro Verdi",
+"fecha": "16/12/2026",
+"orden": "2026-12-16",
+"web": "jardin-hendre-artistico-2026-12",
+"tipo": "jardin-escuela",
+"compartir": "compartir/jardin-hendre-artistico-2026-12/",
+"portada": "https://lh3.googleusercontent.com/d/1rYEEv0y5CY6RchI8uf0aSL09Fd5lNAC3"
 },
 {
 "id": "pichi-turno-manana-2026-12",
