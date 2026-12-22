@@ -20,6 +20,16 @@
 "portada": "https://lh3.googleusercontent.com/d/13tnPqEbB5rDDMabCVNeQW8hvEEoEh_V9"
 },
 {
+"id": "assongue-2026-12",
+"titulo": "Assongue - Teatro Español",
+"fecha": "20/12/2026",
+"orden": "2026-12-20",
+"web": "assongue-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/assongue-2026-12/",
+"protegida": true
+},
+{
 "id": "escuela-n-793-academico-2026-12",
 "titulo": "Escuela N°793, Académico - Teatro Español",
 "fecha": "19/12/2026",
@@ -67,6 +77,16 @@
 "web": "pole-dance-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/pole-dance-2026-12/",
+"protegida": true
+},
+{
+"id": "el-coiron-2026-12",
+"titulo": "El Coirón - Salón San David",
+"fecha": "19/12/2026",
+"orden": "2026-12-19",
+"web": "el-coiron-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/el-coiron-2026-12/",
 "protegida": true
 },
 {
@@ -547,6 +567,16 @@
 "web": "syldance-2026-12",
 "tipo": "fiesta",
 "compartir": "compartir/syldance-2026-12/",
+"protegida": true
+},
+{
+"id": "el-matrero-2026-12",
+"titulo": "El Matrero",
+"fecha": "16/12/2026",
+"orden": "2026-12-16",
+"web": "el-matrero-2026-12",
+"tipo": "fiesta",
+"compartir": "compartir/el-matrero-2026-12/",
 "protegida": true
 },
 {
