@@ -921,6 +921,13 @@ function identificarClarity() {
     .modal-flotante.oculto { display: none; }
     .caja-modal { background: #fff; border-radius: 12px; padding: 16px; width: 100%; max-width: 480px; text-align: center; }
     .caja-modal h4 { margin: 0 0 10px; color: var(--color-principal); font-size: 16px; }
+    .caja-sinfotos { position: relative; }
+    .caja-sinfotos h4 { padding: 0 40px; }
+    .modal-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none;
+        font-size: 20px; color: #475569; cursor: pointer; }
+    .sf-botones { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .sf-botones .btn-tool { width: 100%; margin: 0; padding: 14px; font-size: 15px; }
+    .sf-botones .sf-adjuntar { background: #16a34a; color: #fff; border-color: #16a34a; }
     /* ===== Datos para transferir (cartel de fin del pedido) =====
        Para cambiar el alias, el titular o el CBU NO se toca este bloque:
        se editan los valores en DATOS_TRANSFERENCIA (más abajo, en el script). */
@@ -2922,16 +2929,17 @@ function identificarClarity() {
 </div>
 
 <!-- MODAL: REVELADO SIN FOTOS -->
-<div id="modal-sin-fotos" class="modal-flotante oculto" role="dialog" aria-modal="true" aria-labelledby="sf-titulo">
-    <div class="caja-modal">
+<div id="modal-sin-fotos" class="modal-flotante oculto" role="dialog" aria-modal="true" aria-labelledby="sf-titulo" onclick="if (event.target === this) cerrarSinFotos()">
+    <div class="caja-modal caja-sinfotos">
+        <button type="button" class="modal-x" onclick="cerrarSinFotos()" aria-label="Cerrar">✕</button>
         <h4 id="sf-titulo">📷 Te faltan las fotos</h4>
         <p id="sf-texto" style="font-size:14px;color:#334155;margin:0 0 8px;line-height:1.45;"></p>
         <p style="font-size:13.5px;color:#475569;margin:0 0 10px;line-height:1.45;">
             Adjuntalas ahora y llegan solas con el pedido. Si preferís, nos las mandás por WhatsApp junto con el comprobante.
         </p>
-        <div class="herramientas" style="margin-top:14px;justify-content:center;">
+        <div class="sf-botones">
+            <button class="btn-tool sf-adjuntar" onclick="sinFotosAdjuntar()">📷 Adjuntar fotos ahora</button>
             <button class="btn-tool" onclick="sinFotosPorWhatsApp()">Las mando por WhatsApp</button>
-            <button class="btn-tool" style="background:#16a34a;color:#fff;border-color:#16a34a;" onclick="sinFotosAdjuntar()">📷 Adjuntar fotos ahora</button>
         </div>
     </div>
 </div>
@@ -2981,7 +2989,7 @@ function identificarClarity() {
 const PEDIDOS_URL = "https://script.google.com/macros/s/AKfycbxxkTt_esCqor3id4ZTcbav0uB7chR7QBFqwuxLPTmg_6pe6HfcPX4f0r0QBDrI0YkL5Q/exec";
 </script>
 <script defer src="js/origen.js?v=20261220"></script>
-<script defer src="js/tienda.js?v=20261221c"></script>
+<script defer src="js/tienda.js?v=20261222a"></script>
 <!-- pedidos: integración con hoja de cálculo + captura de diseños -->
 
 

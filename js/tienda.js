@@ -3567,6 +3567,8 @@ function abrirPantallaDeUrl(pantalla, params) {
         case "p-sociales":  abrirSociales(); return;
         case "p-revelar":   abrirRevelar(); return;
         case "p-eventos": {
+            if (!params || (!params.get("buscar") && !params.get("explorar") && !params.get("evento")))
+                recuperarListaEventos(params);
             /* «&buscar=jardin»: llega con la búsqueda hecha (el cartel del Recuerdo Escolar muestra todos los jardines). */
             const buscar = String((params && params.get("buscar")) || "").trim().slice(0, 60);
             if (buscar) { filtroEventos.texto = buscar; eventosVisibles = EVENTOS_POR_PAGINA; }
@@ -4318,9 +4320,8 @@ function modsFotoItem(it) {
 
 /* Revelado o collage sin fotos: antes de agregarlo se pregunta si las adjunta
    ahora o las manda por WhatsApp (A-0030 llegó pagado y sin fotos). */
-let sinFotosAceptado = false;
 function avisoSinFotos() {
-    if (adjuntosSim.length || sinFotosAceptado) return false;
+    if (adjuntosSim.length) return false;
     const cant = Math.max(1, parseInt(document.getElementById("in-cantidad").value) || 1);
     document.getElementById("sf-texto").innerText = "Pediste " + cant + " cop" + (cant === 1 ? "ia" : "ias") +
         " de " + medidaSel() + ", pero no adjuntaste ninguna foto.";
@@ -4337,14 +4338,22 @@ function sinFotosAdjuntar() {
 function sinFotosPorWhatsApp() {
     document.getElementById("modal-sin-fotos").classList.add("oculto");
     medir("revelado_sin_fotos_eleccion", { eleccion: "whatsapp" });
-    sinFotosAceptado = true;
-    agregarFotoAlCarrito().finally(() => { sinFotosAceptado = false; });
+    agregarFotoAlCarrito(true);
 }
+/* ✕, tocar afuera o Escape: cierra sin agregar nada. */
+function cerrarSinFotos() {
+    const m = document.getElementById("modal-sin-fotos");
+    if (m.classList.contains("oculto")) return;
+    m.classList.add("oculto");
+    medir("revelado_sin_fotos_eleccion", { eleccion: "cerrar" });
+}
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") cerrarSinFotos(); });
 
-async function agregarFotoAlCarrito() {
+async function agregarFotoAlCarrito(sinFotosOk) {
     if (adjuntosPendientes()) return;
-    if (!conDatosCliente(agregarFotoAlCarrito)) return;
-    if (avisoSinFotos()) return;
+    /* El aviso de «sin fotos» va antes de pedir los datos (22/12/2026). */
+    if (sinFotosOk !== true && avisoSinFotos()) return;
+    if (!conDatosCliente(() => agregarFotoAlCarrito(true))) return;
     const cant = Math.max(1, parseInt(document.getElementById("in-cantidad").value) || 1);
     const retoque = document.getElementById("chk-retoque").checked;
     const esCollage = grupoActual && grupoActual.esCollage;
@@ -6214,6 +6223,31 @@ let eventoAbierto = null;
 let parteEvento = 0;
 let eventoPendiente = "";         // id que llegó por link y espera a la lista
 let scrollListaEventos = 0;
+
+/* Al volver de una galería la página se carga de nuevo: la búsqueda, los «Ver más» y la altura se guardan al
+   salir. Se recuperan solo con «atrás» o con «⬅ Eventos» de la galería (?volver=1); entrando de cero, no. */
+const EVENTOS_VUELTA_SS = "tf_eventos_vuelta";
+let alturaPorRecuperar = 0;
+window.addEventListener("pagehide", () => {
+    const p = document.getElementById("p-eventos");
+    if (!p || p.classList.contains("oculto")) return;
+    try {
+        sessionStorage.setItem(EVENTOS_VUELTA_SS, JSON.stringify(
+            { filtro: filtroEventos, visibles: eventosVisibles, y: Math.round(window.scrollY) }));
+    } catch (e) {}
+});
+function recuperarListaEventos(params) {
+    const nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (!(params && params.get("volver")) && !(nav && nav.type === "back_forward")) return;
+    let g = null;
+    try { g = JSON.parse(sessionStorage.getItem(EVENTOS_VUELTA_SS) || "null"); } catch (e) {}
+    if (!g || !g.filtro) return;
+    filtroEventos = { texto: String(g.filtro.texto || ""), etiqueta: String(g.filtro.etiqueta || ""),
+                      categoria: String(g.filtro.categoria || "") };
+    eventosVisibles = Math.max(EVENTOS_POR_PAGINA, Number(g.visibles) || 0);
+    alturaPorRecuperar = Number(g.y) || 0;
+    if (alturaPorRecuperar && window.history && "scrollRestoration" in history) history.scrollRestoration = "manual";
+}
 let timerBuscarEventos = null;
 
 /* Puerta de la sección: el botón de la portada, ?ver=eventos y
@@ -6512,6 +6546,11 @@ function pintarEventos() {
     }
     lista.innerHTML = encontrados.slice(0, eventosVisibles).map(tarjetaEvento).join("");
     mas.classList.toggle("oculto", n <= eventosVisibles);
+    if (alturaPorRecuperar) {
+        const y = alturaPorRecuperar;
+        alturaPorRecuperar = 0;
+        setTimeout(() => window.scrollTo(0, y), 0);
+    }
 }
 
 /* Fila de filtros activos: la categoría de «Explorar» y la etiqueta que se

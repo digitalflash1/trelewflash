@@ -59,6 +59,7 @@ header p{font-size:13px;margin-top:2px}
 .barra input{flex:1;min-width:0;border:2px solid var(--ng);border-radius:8px;padding:8px;font-size:15px;background:#fff}
 .barra button{border:2px solid var(--ng);background:#fff;border-radius:8px;padding:8px 12px;font-weight:700;font-size:14px}
 .barra button.on{background:var(--ng);color:var(--am)}
+.barra .a-eventos{flex:none;display:flex;align-items:center;border:2px solid var(--ng);background:#fff;color:var(--ng);border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
 #grilla{display:flex;flex-wrap:wrap;gap:4px;padding:4px}
 .f{position:relative;flex-grow:1;height:150px;background:#ddd;border-radius:4px;overflow:hidden;cursor:pointer}
 .f img{width:100%;height:100%;object-fit:cover;display:block}
@@ -179,6 +180,7 @@ body.viendo-evento header h1{display:none}
   <p id="sub"></p>
   <p id="precio" class="precio" hidden></p>
   <div class="barra">
+    <a class="a-eventos" href="/?ver=eventos&amp;volver=1">⬅ Eventos</a>
     <input id="ir" type="search" placeholder="Buscar número (ej. 1043)" inputmode="numeric">
     <button id="soloSel">Mis elegidas</button>
   </div>
