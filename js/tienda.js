@@ -6357,14 +6357,22 @@ const PORTADAS_EVENTOS = {
 function portadaEvento(e) { return PORTADAS_EVENTOS[e.id] || e.portada || (e.pdfs[0] ? miniaturaDrive(e.pdfs[0].id) : ""); }
 /* Si la portada cargada no abre (por ejemplo una foto de WordPress que ya no
    está), se cae a las del PDF, una por una (data-alt, separadas por espacio);
-   si ninguna abre, queda el fondo liso. */
+   si ninguna abre, queda la tapa con la marca. */
 function portadaEventoFallo(img) {
     const alts = (img.getAttribute("data-alt") || "").split(" ").filter(Boolean);
     const sig = alts.shift();
     img.setAttribute("data-alt", alts.join(" "));
     if (sig) { img.src = sig; return; }
     img.onerror = null;
-    img.style.visibility = "hidden";
+    img.outerHTML = TAPA_SIN_PORTADA;
+}
+/* Evento sin portada (22/12/2026: las academias protegidas se cargan sin foto, para no mostrar chicos). */
+const TAPA_SIN_PORTADA = '<span class="ev-portada ev-sin-portada" aria-hidden="true"><b>TRELEW FLASH</b><span>📸 Ver las fotos</span></span>';
+/* Sin referrer: Google corta a ratos (429) las portadas de Drive según la página que las pide. */
+function imagenEvento(e, alternativas) {
+    const src = portadaEvento(e);
+    if (!src) return TAPA_SIN_PORTADA;
+    return '<img class="ev-portada" loading="lazy" alt="" referrerpolicy="no-referrer" src="' + escHtml(src) + '" data-alt="' + escHtml(alternativas || "") + '" onerror="portadaEventoFallo(this)">';
 }
 
 /* Eventos con galería propia (galeria/): se ven en la lista como cualquier otro,
@@ -6482,17 +6490,16 @@ function tarjetaEvento(e) {
     const destinoGaleria = e.galeria || galeriaDeEvento(e.id);
     if (destinoGaleria) {
         return '<a class="ev-card" href="' + escHtml(destinoGaleria) + '" style="text-decoration:none;display:block">' +
-            '<img class="ev-portada" loading="lazy" alt="" src="' + escHtml(portadaEvento(e)) + '">' +
+            imagenEvento(e) +
             '<span class="ev-cuerpo"><span class="ev-tit">' + escHtml(e.titulo) + '</span>' +
-            '<span class="ev-fecha" style="display:block">' + escHtml(e.fechaTexto) + ' · ' + escHtml(e.lugar) + '</span>' +
+            '<span class="ev-fecha" style="display:block">' + escHtml([e.fechaTexto, e.lugar].filter(Boolean).join(" · ")) + '</span>' +
             '<span class="ev-tags">' + e.etiquetas.map(t => '<span class="ev-tag">' + escHtml(t) + '</span>').join("") +
             '<span class="ev-tag">Galería</span></span></span></a>';
     }
     const id = e.pdfs[0].id;
     const alt = (e.portada ? miniaturaDrive(id) + " " : "") + miniaturaDrive2(id);
     return '<button type="button" class="ev-card" data-id="' + escHtml(e.id) + '" onclick="abrirEvento(this.dataset.id)">' +
-        '<img class="ev-portada" loading="lazy" alt="" src="' + escHtml(portadaEvento(e)) + '"' +
-        ' data-alt="' + escHtml(alt) + '" onerror="portadaEventoFallo(this)">' +
+        imagenEvento(e, alt) +
         '<span class="ev-cuerpo"><span class="ev-tit">' + escHtml(e.titulo) + '</span>' +
         (e.fechaTexto ? '<span class="ev-fecha" style="display:block">' + escHtml(e.fechaTexto) + '</span>' : "") +
         (e.etiquetas.length || galeriaDeEvento(e.id) ? '<span class="ev-tags">' +
@@ -6835,7 +6842,8 @@ function sumarEventosAlCarrusel() {
     const galerias = EVENTOS_GALERIA.map(e => Object.assign({}, e, {
         fecha: e.fecha || String(e.fechaTexto || "").split("/").reverse().join("-")
     }));
-    const recientes = galerias.concat(listaEventos).sort((a, b) =>
+    const recientes = galerias.concat(listaEventos.filter(portadaEvento)).sort(   // sin portada no van al carrusel
+        (a, b) =>
         String(b.fecha || "").localeCompare(String(a.fecha || ""))
     ).slice(0, EVENTOS_EN_CARRUSEL);
     recientes.forEach(e => {
