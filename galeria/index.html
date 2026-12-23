@@ -347,7 +347,7 @@ if (!evento) {
     $('tit').textContent = 'Fotos de eventos';
     $('sub').textContent = grupo ? 'Elegí la función' : 'Elegí un evento';
     document.querySelector('.barra').hidden = true; $('pie').hidden = true;
-    $('grilla').innerHTML = l.map(e => `<a class="ev" href="compartir/${encodeURIComponent(e.id)}/"><b>${esc(e.titulo)}${e.protegida ? " 🔒" : ""}</b><span>${esc(e.fecha)}</span></a>`).join('');
+    $('grilla').innerHTML = l.map(e => `<a class="ev" href="compartir/${encodeURIComponent(e.id)}/"><b>${esc(e.titulo)}</b><span>${esc(e.fecha)}</span></a>`).join('');
   });
 } else {
   // Las ocultas tardan 1 a 3 s: se piden a la vez que la lista, y mientras tanto la página lo dice (antes quedaba en blanco).
@@ -399,16 +399,19 @@ if (!evento) {
 function ponerSub() {
   const oc = (datos.ocultas || 0) - fotos.filter(f => f.k).length;
   $('sub').textContent = datos.fecha + ' · ' + fotos.length + ' fotos' + (fotos.length ? ' · tocá las que te gusten' : '') +
-    (oc > 0 ? ' · ' + oc + ' reservadas' : '');
+    (PROTECCION_MENORES && oc > 0 ? ' · ' + oc + ' reservadas' : '');
 }
 
 /* ══ Fotos con chicos y chicas (17/12/2026) ══
    El manifiesto público trae solo las fotos sin menores y `ocultas` (cuántas faltan). Las reservadas están en R2 en una
    carpeta `p-<token>` y su lista en `c-<hash>.js`, donde hash = SHA-256(evento|CÓDIGO|tf-menores): sin el código no
    hay forma de saber ni el nombre del archivo. El código lo da el local. Lo armó proteger_galerias.py. */
+/* Apagado el 22/12/2026 (pedido de Marcelo): las galerías van completas y queda solo el botón «quitar esta foto».
+   Para volver: true acá, "activa": true en danza.json, y proteger_galerias.py armar y subir. */
+const PROTECCION_MENORES = false;
 const claveCod = 'tf_codigo_' + evento;
 function prepararMenores() {
-  if (!(datos.ocultas > 0)) return;
+  if (!PROTECCION_MENORES || !(datos.ocultas > 0)) return;
   $('cartelTxt').textContent = fotos.length
     ? 'En este evento salen chicos y chicas, y esas fotos no se publican en internet: solo se ven en el local. Las de adultos sí están acá abajo.'
     : 'En este evento salen chicos y chicas, y esas fotos no se publican en internet: solo se ven en el local o con un código que te damos nosotros.';
