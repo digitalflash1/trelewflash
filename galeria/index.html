@@ -307,7 +307,16 @@ function sinDigitalEnGrupales(m) {
   m.forEach((p, n) => { if (esGrupal(n) && p.digital) { p.digital = false; p.impresa = true; } });
 }
 const $ = id => document.getElementById(id);
-const evento = new URLSearchParams(location.search).get('e');
+/* Eventos que se publicaron dos veces con las mismas fotos en el mismo orden (26/12/2026): la copia quedó oculta y su
+   dirección abre la primera, con las elegidas que el cliente ya tuviera guardadas. */
+const REPETIDOS = {
+  'jardin-bichito-de-luz-2026-12': 'bichito-de-luz-gim-n-2-2026-12',
+  'jardin-evita-turno-manana-2026-12': 'evita-turno-manana-2026-12',
+  'jardin-evita-turno-tarde-2026-11': 'evita-turno-tarde-10-30-hs-2026-11',
+  'jardin-mama-pata-academico-y-artistico-2026-12': 'mama-pata-academico-y-artistico-2026-12',
+};
+const eventoPedido = new URLSearchParams(location.search).get('e');
+const evento = REPETIDOS[eventoPedido] || eventoPedido;
 const grupo = new URLSearchParams(location.search).get('grupo');  // un evento de la web con varias funciones
 const clave = 'tf_galeria_' + (evento || 'lista');
 const dir = 'eventos/' + evento + '/';
@@ -318,7 +327,7 @@ const dirFotos = dirEvento + 'fotos/';
 const fotoUrl = f => `${f.k ? dirEvento + 'p-' + f.k + '/' : dirFotos}${f.n}.webp?v=${f.v || 'b900'}`;
 try {
   // Las selecciones guardadas antes eran solo una lista de nombres.
-  sel = new Map(JSON.parse(localStorage.getItem(clave) || '[]').map(x => {
+  sel = new Map(JSON.parse(localStorage.getItem(clave) || localStorage.getItem('tf_galeria_' + eventoPedido) || '[]').map(x => {
     if (typeof x === 'string') return [x, pedidoNuevo()];
     const p = x[1] || {};
     return [x[0], { impresa: !!p.impresa, medida: MEDIDAS.includes(p.medida) ? p.medida : MEDIDAS[0], digital: !!p.digital }];
