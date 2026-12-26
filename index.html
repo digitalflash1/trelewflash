@@ -212,11 +212,13 @@ function identificarClarity() {
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <!-- Primer cartel del carrusel (NOVEDADES[0]): es lo más grande de la primera pantalla.
      Va escrito en el <body> (nov-estatica) y se precarga acá para que llegue antes que el
-     resto. Si cambia el primer cartel, cambiar estas dos rutas y ese bloque. -->
-<link rel="preload" as="image" href="assets/revela-celular-vertical.webp" type="image/webp"
+     resto. Si cambia el primer cartel, cambiar estas rutas y ese bloque. -->
+<link rel="preload" as="image" href="assets/felices-fiestas-vertical.webp" type="image/webp"
       media="(orientation: portrait)" fetchpriority="high">
-<link rel="preload" as="image" href="assets/revela-celular.webp" type="image/webp"
-      media="(orientation: landscape)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/felices-fiestas.webp" type="image/webp"
+      media="(orientation: landscape) and (max-aspect-ratio: 1899/1000)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/felices-fiestas-ancha.webp" type="image/webp"
+      media="(min-aspect-ratio: 19/10)" fetchpriority="high">
 <!-- Tipografías del editor y de algunos títulos: se cargan sin frenar la primera
      pantalla (con display=swap el texto aparece igual y cambia de letra al llegar). -->
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&amp;family=Dancing+Script&amp;family=Great+Vibes&amp;family=Pacifico&amp;family=Lobster&amp;family=Caveat&amp;family=Bebas+Neue&amp;family=Anton&amp;family=Satisfy&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -506,7 +508,7 @@ function identificarClarity() {
     .slide-nov .nov-emoji { font-size: clamp(38px, 10vw, 60px); line-height: 1; }
     .slide-nov h3 { margin: 0; font-size: clamp(18px, 4.8vw, 24px); color: #fff; }
     .slide-nov p { margin: 0; font-size: clamp(13px, 3.6vw, 16px); color: rgba(255,255,255,.92); line-height: 1.4; }
-    .slide-nov.con-img { position: relative; padding: 0; justify-content: flex-end; }
+    .slide-nov.con-img { position: relative; padding: 0; justify-content: flex-end; overflow: hidden; }
     .slide-nov .nov-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(40px,11vw,64px); z-index: 0; }
     /* Los banners traen el texto dibujado y son 16:9: en una pantalla de otra
        proporción se muestran enteros (contain) sobre una copia desenfocada de
@@ -517,6 +519,12 @@ function identificarClarity() {
     /* El primer cartel escrito en el HTML (nov-estatica): con el celular parado va
        la versión vertical llenando la tarjeta, como hace armarSlideNovedad(). */
     @media (orientation: portrait) {
+        .nov-estatica .nov-img { object-fit: cover; }
+        .nov-estatica .nov-fondo { display: none; }
+    }
+    /* En la compu el saludo de las fiestas también llena la tarjeta: tiene margen de
+       sobra a los costados. Si el primer cartel pasa a ser otro, sacar esta regla. */
+    @media (min-aspect-ratio: 16/10) {
         .nov-estatica .nov-img { object-fit: cover; }
         .nov-estatica .nov-fondo { display: none; }
     }
@@ -1727,14 +1735,15 @@ function identificarClarity() {
                  recién a los ~4 s aunque la imagen ya hubiera llegado. renderNovedades()
                  usa este mismo (no lo reemplaza) mientras data-img sea la img de NOVEDADES[0].
                  Si cambia el primer cartel, cambiar este bloque y los preload del <head>. -->
-            <div class="slide-nov con-img nov-estatica" data-img="assets/revela-celular.webp" style="background:#fcfc14">
-                <div class="nov-fallback">📸</div>
-                <img class="nov-fondo" src="assets/revela-celular.webp" alt="" aria-hidden="true" loading="lazy">
+            <div class="slide-nov con-img nov-estatica" data-img="assets/felices-fiestas.webp" style="background:#06291f">
+                <div class="nov-fallback">🎄</div>
+                <img class="nov-fondo" src="assets/felices-fiestas.webp" alt="" aria-hidden="true" loading="lazy">
                 <picture>
-                    <source media="(orientation: portrait)" srcset="assets/revela-celular-vertical.webp" type="image/webp">
-                    <img class="nov-img" src="assets/revela-celular.webp" alt="" fetchpriority="high">
+                    <source media="(orientation: portrait)" srcset="assets/felices-fiestas-vertical.webp" type="image/webp">
+                    <source media="(min-aspect-ratio: 19/10)" srcset="assets/felices-fiestas-ancha.webp" type="image/webp">
+                    <img class="nov-img" src="assets/felices-fiestas.webp" alt="Felices Fiestas y feliz 2027" fetchpriority="high">
                 </picture>
-                <button type="button" class="nov-cta" onclick="if (typeof abrirNovedad === 'function') abrirNovedad(NOVEDADES[0])">Ver medidas y precios ➜</button>
+                <button type="button" class="nov-cta" onclick="if (typeof abrirNovedad === 'function') abrirNovedad(NOVEDADES[0])">Revelar mis fotos ➜</button>
             </div>
         </div>
         <button type="button" class="carrusel-flecha izq" onclick="prevNov()" aria-label="Anterior">‹</button>
@@ -2994,7 +3003,7 @@ function identificarClarity() {
 const PEDIDOS_URL = "https://script.google.com/macros/s/AKfycbxxkTt_esCqor3id4ZTcbav0uB7chR7QBFqwuxLPTmg_6pe6HfcPX4f0r0QBDrI0YkL5Q/exec";
 </script>
 <script defer src="js/origen.js?v=20261220"></script>
-<script defer src="js/tienda.js?v=20261222b"></script>
+<script defer src="js/tienda.js?v=20261226a"></script>
 <!-- pedidos: integración con hoja de cálculo + captura de diseños -->
 
 

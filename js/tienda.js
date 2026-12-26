@@ -7925,33 +7925,19 @@ const pantallaParada = window.matchMedia("(orientation: portrait)");
    unos 2:1: a partir de ahí el 21:9 entero llena más que el 16:9. */
 const pantallaAncha = window.matchMedia("(min-aspect-ratio: 19/10)");
 const NOVEDADES = [
+    /* Saludo de Navidad y Año Nuevo. De temporada: cuando pasen las fiestas se saca
+       este item y vuelve a ir primero el de abajo (cambiar también el bloque
+       nov-estatica y los preload de index.html). Fuente editable en
+       trelewflash-taller/carteles/banner-fiestas/. */
+    { img: "assets/felices-fiestas.webp", imgFallback: "assets/felices-fiestas.jpg",
+      imgVertical: "assets/felices-fiestas-vertical.webp", imgAncha: "assets/felices-fiestas-ancha.webp",
+      emoji: "🎄", color: "#06291f", accion: "revelar", cta: "Revelar mis fotos ➜" },
     /* Revelado desde el celular. Tiene versión vertical para el celular
        parado. Lleva a la página del anuncio (?ver=revelar): las medidas con
        precio y WhatsApp a mano, en vez de «Elegí el tamaño», que es solo un menú. */
     { img: "assets/revela-celular.webp", imgFallback: "assets/revela-celular.jpg",
       imgVertical: "assets/revela-celular-vertical.webp", emoji: "📸",
-      color: "#fcfc14", accion: "revelar", cta: "Ver medidas y precios ➜" },
-    /* Bajamos las fotos del celu a un pendrive (servicio en el local, no está
-       en el catálogo): lleva a su página, bajar-fotos-del-celular/, que es la
-       que indexa Google y tiene el WhatsApp con el mismo mensaje del anuncio.
-       Fuente editable en trelewflash-taller/carteles/banner-bajamos-fotos/. */
-    { img: "assets/bajamos-fotos.webp", imgFallback: "assets/bajamos-fotos.jpg",
-      imgVertical: "assets/bajamos-fotos-vertical.webp", imgAncha: "assets/bajamos-fotos-ancha.webp",
-      emoji: "📱", color: "#111", accion: "pagina", pagina: "bajar-fotos-del-celular/",
-      cta: "Ver cómo es ➜" },
-    /* Recuerdo escolar: la portada de una carpeta, tal cual se entrega. Lleva a
-       la pantalla con el presupuesto y el video.
-       La portada es 10:7 y el carrusel 16:9: el asset ya viene encajado entero
-       sobre un fondo desenfocado de sí misma, para no recortarle el marco.
-       El cartel de abajo ("Jardín 0000…") es el de muestra, así que la leyenda
-       del carrusel le cae encima a propósito y dice de qué se trata. */
-    /* Sin `texto`: la leyenda va en una sola fila con el botón al lado. Los dos
-       renglones de antes ("Carpetas y fotos personalizadas…") ocupaban en un
-       celular más alto que la foto. Lo que falta contar ya está adentro. */
-    { img: "assets/recuerdo-escolar.webp", imgFallback: "assets/recuerdo-escolar.jpg",
-      imgVertical: "assets/recuerdo-escolar-vertical.webp",
-      emoji: "🎒", titulo: "Recuerdo Escolar",
-      color: "linear-gradient(135deg,#1e3a8a,#e11d48)", accion: "recuerdo", cta: "Ver la propuesta ➜" }
+      color: "#fcfc14", accion: "revelar", cta: "Ver medidas y precios ➜" }
 ];
 
 /* ===== Tarjeta demo: la foto viaja de la pared al celular =====
