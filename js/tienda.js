@@ -6398,7 +6398,8 @@ const RELLENO_BUSQUEDA = ["foto", "fotos", "fotografia", "fotografias", "de", "d
     "mi", "n", "no", "nro", "num", "numero"];
 function textoBuscable(t) { return " " + normalizarTexto(t).replace(/[^a-z0-9]+/g, " ").trim() + " "; }
 function palabrasBuscadas(texto) {
-    return textoBuscable(texto).replace(/ (n|nro|num|numero)(\d)/g, " $2").trim().split(" ").filter(p => p && RELLENO_BUSQUEDA.indexOf(p) === -1);
+    // El número pegado a la palabra («jardin431») se separa; va después del «nro5», que se descarta entero.
+    return textoBuscable(texto).replace(/ (n|nro|num|numero)(\d)/g, " $2").replace(/([a-z]{3,})(\d)/g, "$1 $2").trim().split(" ").filter(p => p && RELLENO_BUSQUEDA.indexOf(p) === -1);
 }
 const esNumeroBuscado = p => /^\d+$/.test(p);
 function buscarEnEventos(lista, texto) {
